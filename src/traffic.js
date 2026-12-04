@@ -15,6 +15,12 @@ export class Traffic {
   spawnTraffic(count) {
     const edges = this.world.edges || [];
     if (!edges.length) return;
+    const st = this.world.station || { x: 0, z: 0 };
+    const near = edges.filter(e => {
+      const m = e.pts[Math.floor(e.pts.length / 2)];
+      return Math.hypot(m.x - st.x, m.z - st.z) < 1100;
+    });
+    const pool = near.length >= 12 ? near : edges;
     const types = ['hatch', 'sedan', 'suv', 'rickshaw', 'scooter', 'bike', 'bus'];
     for (let n = 0; n < count; n++) {
       const car = new Vehicle(this.scene, types[n % types.length], 0, 0);

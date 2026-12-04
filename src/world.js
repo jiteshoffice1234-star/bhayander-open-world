@@ -286,8 +286,15 @@ export class World {
   }
 
   buildPedPaths() {
-    // footpath walks: offset from random main-road edges
-    const cands = this.edges.filter(e => e.width >= 9);
+    // footpath walks: mostly around the station so streets feel alive at spawn,
+    // a few spread wider for exploring
+    const all = this.edges.filter(e => e.width >= 9);
+    const st = this.osm ? this.osm.station : { x: 0, z: 0 };
+    const near = all.filter(e => {
+      const m = e.pts[Math.floor(e.pts.length / 2)];
+      return Math.hypot(m.x - st.x, m.z - st.z) < 700;
+    });
+    const cands = (near.length >= 25 ? near : all).concat(all);
     for (let i = 0; i < 90 && cands.length; i++) {
       const e = cands[Math.floor(Math.random() * cands.length)];
       const a = e.pts[0], b = e.pts[e.pts.length - 1];
