@@ -1,17 +1,17 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.2';
+import { CONFIG } from './config.js?v=0.5.3';
 import { Input } from './core/input.js';
 import { Bus } from './core/bus.js';
 import { Save } from './core/save.js';
-import { World } from './world.js?v=0.5.2';
+import { World } from './world.js?v=0.5.3';
 import { Player } from './player.js';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.2';
-import { LifeSystems } from './life.js?v=0.5.2';
-import { Traffic } from './traffic.js?v=0.5.2';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.3';
+import { LifeSystems } from './life.js?v=0.5.3';
+import { Traffic } from './traffic.js?v=0.5.3';
 import { DayNight } from './daynight.js';
 import { Missions } from './missions.js';
-import { HUD } from './hud.js?v=0.5.2';
+import { HUD } from './hud.js?v=0.5.3';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 
@@ -305,7 +305,12 @@ class Game {
         const order = ['store', 'showroom', 'garage', 'flat', 'petrol'];
         this._kI = ((this._kI ?? -1) + 1) % order.length;
         const p = this.life.pois[order[this._kI]];
-        if (p) { this.player.pos.set(p.x + 2.2, 0, p.z + 2.2); this.hud.showToast('[dev] near ' + order[this._kI]); }
+        if (p) {
+          const v = this.player.inVehicle;
+          if (v) { v.pos.set(p.x, 0, p.z); v.speed = 0; } // dev: carry the vehicle with you
+          this.player.pos.set(p.x + 2.2, 0, p.z + 2.2);
+          this.hud.showToast('[dev] near ' + order[this._kI]);
+        }
       }
       if (this.debugEl && this.input.pressed('KeyT') && !this.player.inVehicle) {
         // dev-only: teleport 1.5 m in front of the nearest living pedestrian
