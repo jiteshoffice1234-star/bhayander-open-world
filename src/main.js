@@ -216,6 +216,24 @@ class Game {
       // global keys
       if (this.input.pressed('KeyF')) this.enterExitVehicle();
       if (this.input.pressed('KeyQ') && !this.player.inVehicle) this.punch();
+      if (this.debugEl && this.input.pressed('KeyT') && !this.player.inVehicle) {
+        // dev-only: teleport 1.5 m in front of the nearest living pedestrian
+        let bd = 1e9, bp = null;
+        for (const ped of this.traffic.peds) {
+          if (!ped.alive) continue;
+          const px = ped.path.x1 + (ped.path.x2 - ped.path.x1) * ped.t;
+          const pz = ped.path.z1 + (ped.path.z2 - ped.path.z1) * ped.t;
+          const d = Math.hypot(px - this.player.pos.x, pz - this.player.pos.z);
+          if (d < bd) { bd = d; bp = { px, pz, ped }; }
+        }
+        if (bp) {
+          const dx = bp.px - this.player.pos.x, dz = bp.pz - this.player.pos.z, dl = Math.hypot(dx, dz) || 1;
+          this.player.pos.set(bp.px - (dx / dl) * 1.5, 0, bp.pz - (dz / dl) * 1.5);
+          this.player.camYaw = Math.atan2(dx, dz) + Math.PI;
+          this.player.heading = Math.atan2(dx, dz);
+          this.player.vel.set(0, 0, 0);
+        }
+      }
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
       if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
