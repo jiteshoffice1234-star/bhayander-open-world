@@ -2,7 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.1';
+import { CONFIG } from './config.js?v=0.5.2';
 
 const LANE = 3.2;
 
