@@ -20,7 +20,15 @@ No build step, no API keys, no backend. Saves live in your browser (IndexedDB).
 WASD move/steer - Shift sprint - Space jump/handbrake - F enter/exit vehicle -
 V first/third person - E interact - H horn - M map - P pause.
 
-## What is in v0.1 "First Drive"
+## What is in v0.2 "Real Streets"
+
+- Real Bhayander road and rail network from OpenStreetMap (12.9 x 11.1 km area, 2,628 road
+  ways, 47 rail ways), traffic driving the actual road graph with left-hand lanes
+- Station placed at the real Bhayandar railway line position; landmarks spread over nearby
+  real junctions; procedural buildings along real streets
+- Stylised-grid fallback keeps the game playable even if map data fails to load
+
+## What was in v0.1 "First Drive"
 
 - Procedural Bhayander: road grid, footpaths, buildings with Indian palette, markets, police
   station, hospital, petrol pump, park, streetlights, trees

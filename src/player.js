@@ -55,8 +55,7 @@ export class Player {
     this.pos.addScaledVector(this.vel, dt);
     if (this.pos.y <= 0) { this.pos.y = 0; this.vel.y = 0; this.onGround = true; }
     this.collide();
-    this.pos.x = THREE.MathUtils.clamp(this.pos.x, -worldHalf() + 2, worldHalf() - 2);
-    this.pos.z = THREE.MathUtils.clamp(this.pos.z, -worldHalf() + 2, worldHalf() - 2);
+    [this.pos.x, this.pos.z] = this.world.clampXZ(this.pos.x, this.pos.z, 4);
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.heading;
     this.updateCamera();
@@ -103,4 +102,3 @@ export class Player {
 
   toggleCamera() { this.firstPerson = !this.firstPerson; }
 }
-function worldHalf() { return CONFIG.grid * (CONFIG.block + CONFIG.road) / 2; }

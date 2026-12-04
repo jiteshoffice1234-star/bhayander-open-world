@@ -67,18 +67,26 @@ class Game {
     await new Promise(r => setTimeout(r, 30)); // let the loading screen paint
     try {
       if (!this.world) {
-        this.world = new World(this.scene);
+        let osm = null;
+        try {
+          const res = await fetch('./src/data/bhayander_roads.json');
+          if (res.ok) osm = await res.json();
+        } catch (e) { console.warn('OSM map data unavailable, using grid fallback', e); }
+        this.world = new World(this.scene, osm);
         this.hud.world = this.world;
         this.daynight = new DayNight(this.scene, this.sun, this.hemi);
         this.missions = new Missions(this.scene, this.world, this.bus, this.audio);
         this.missions.game = this;
         this.traffic = new Traffic(this.scene, this.world, this.bus);
+        if (this.world.station) { CONFIG.spawn.x = this.world.station.x; CONFIG.spawn.z = this.world.station.z; }
         this.player = new Player(this.scene, this.world, this.input, this.camera);
-        // parked vehicles around the start street
+        // parked vehicles near the spawn, nudged out of buildings
         this.vehicles = [];
         const spawnTypes = ['hatch', 'sedan', 'scooter', 'rickshaw', 'suv', 'bike'];
         for (let i = 0; i < spawnTypes.length; i++) {
-          const x = CONFIG.spawn.x + (i - 2.5) * 7, z = CONFIG.spawn.z + 10 + (i % 2) * 8;
+          let x = CONFIG.spawn.x + (i - 2.5) * 6.5, z = CONFIG.spawn.z + 12 + (i % 2) * 7;
+          let tries = 0;
+          while (tries++ < 20 && this.world.collidersNear(x, z, 2).some(c => x > c.minX - 1.5 && x < c.maxX + 1.5 && z > c.minZ - 1.5 && z < c.maxZ + 1.5)) x += 4;
           const v = new Vehicle(this.scene, spawnTypes[i], x, z, Math.PI / 2);
           this.vehicles.push(v);
         }

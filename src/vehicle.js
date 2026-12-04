@@ -103,8 +103,7 @@ export class Vehicle {
     if (blocked && world.inBounds(this.pos.x, this.pos.z)) {
       this.speed *= -0.25; // small bounce
     } else { this.pos.x = nx; this.pos.z = nz; }
-    this.pos.x = THREE.MathUtils.clamp(this.pos.x, -worldHalf() + 3, worldHalf() - 3);
-    this.pos.z = THREE.MathUtils.clamp(this.pos.z, -worldHalf() + 3, worldHalf() - 3);
+    [this.pos.x, this.pos.z] = world.clampXZ(this.pos.x, this.pos.z, 5);
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.heading;
     this.mesh.rotation.z = -this.steerVis * 0.03 * Math.sign(this.speed || 1); // body roll feel
@@ -112,4 +111,3 @@ export class Vehicle {
     if (this.wheels) for (const w of this.wheels) w.rotation.x += this.speed * dt * 2.5;
   }
 }
-function worldHalf() { return CONFIG.grid * (CONFIG.block + CONFIG.road) / 2; }

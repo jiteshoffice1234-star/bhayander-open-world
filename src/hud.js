@@ -32,42 +32,41 @@ export class HUD {
   }
   drawMinimap(player, vehicle) {
     const c = this.el.mini, g = c.getContext('2d');
-    this.drawMap(g, c.width, player, vehicle, 0.14);
+    this.drawMap(g, c.width, player, vehicle, { cx: player.pos.x, cz: player.pos.z, scale: c.width / 560, full: false });
   }
   drawBigMap(player, vehicle) {
     const c = this.el.big, g = c.getContext('2d');
-    this.drawMap(g, c.width, player, vehicle, c.width / (CONFIG.grid * (CONFIG.block + CONFIG.road)));
+    const e = this.world.extents;
+    const span = Math.max(e.maxx - e.minx, e.maxz - e.minz);
+    this.drawMap(g, c.width, player, vehicle, { cx: (e.minx + e.maxx) / 2, cz: (e.minz + e.maxz) / 2, scale: c.width / span * 0.98, full: true });
   }
-  drawMap(g, size, player, vehicle, scale) {
-    const W = CONFIG.grid * (CONFIG.block + CONFIG.road);
-    const cx = size / 2, cy = size / 2;
-    const tx = x => cx + x * scale, ty = z => cy + z * scale;
+  drawMap(g, size, player, vehicle, view) {
+    const tx = x => size / 2 + (x - view.cx) * view.scale;
+    const ty = z => size / 2 + (z - view.cz) * view.scale;
+    const pad = 60 / view.scale;
     g.fillStyle = '#101219'; g.fillRect(0, 0, size, size);
-    g.strokeStyle = '#3a3e52'; g.lineWidth = Math.max(2, CONFIG.road * scale);
-    for (let i = 0; i <= CONFIG.grid; i++) {
-      const c = i * (CONFIG.block + CONFIG.road) + CONFIG.block + CONFIG.road / 2 - W / 2;
-      g.beginPath(); g.moveTo(tx(c), ty(-W / 2)); g.lineTo(tx(c), ty(W / 2)); g.stroke();
-      g.beginPath(); g.moveTo(tx(-W / 2), ty(c)); g.lineTo(tx(W / 2), ty(c)); g.stroke();
+    g.strokeStyle = '#3a3e52'; g.lineWidth = 1;
+    const R = this.world.mapRoads || [];
+    g.beginPath();
+    for (let i = 0; i < R.length; i += 4) {
+      const x1 = R[i], z1 = R[i + 1], x2 = R[i + 2], z2 = R[i + 3];
+      if (!view.full && (Math.abs(x1 - view.cx) > 300 + pad || Math.abs(z1 - view.cz) > 300 + pad)) continue;
+      g.moveTo(tx(x1), ty(z1)); g.lineTo(tx(x2), ty(z2));
     }
-    // railway corridor
-    g.strokeStyle = '#7a6f52'; g.lineWidth = 3;
-    const rz = (CONFIG.railRow * (CONFIG.block + CONFIG.road)) - W / 2 + CONFIG.block / 2;
-    g.beginPath(); g.moveTo(tx(-W / 2), ty(rz)); g.lineTo(tx(W / 2), ty(rz)); g.stroke();
-    // landmarks
-    const names = { station: 'STN', police: 'POL', hospital: 'HOS', market: 'MKT', petrol: 'PET', park: 'PARK', chai: 'CHAI' };
+    g.stroke();
+    const names = { station: 'STN', police: 'POL', hospital: 'HOS', market: 'MKT', petrol: 'PET', chai: 'CHAI' };
     g.font = '9px sans-serif'; g.textAlign = 'center';
-    for (const [k, v] of Object.entries(this.world?.LANDMARKS || {})) {
+    for (const [k, v] of Object.entries(this.world.LANDMARKS)) {
+      if (!view.full && Math.hypot(v.x - view.cx, v.z - view.cz) > 300 + pad) continue;
       g.fillStyle = '#f5b942';
       g.beginPath(); g.arc(tx(v.x), ty(v.z), 4, 0, 7); g.fill();
-      if (scale > 0.5) { g.fillStyle = '#e8e6df'; g.fillText(names[k] || k, tx(v.x), ty(v.z) - 7); }
+      if (view.full) { g.fillStyle = '#e8e6df'; g.fillText(names[k] || k, tx(v.x), ty(v.z) - 7); }
     }
-    // mission marker / waypoint
     const target = this._target;
     if (target) { g.fillStyle = '#ffd24d'; g.beginPath(); g.arc(tx(target.x), ty(target.z), 5, 0, 7); g.fill(); }
-    // player arrow
     const px = tx(player.pos.x), pz = ty(player.pos.z);
-    const h = vehicle ? vehicle.heading : player.heading;
-    g.save(); g.translate(px, pz); g.rotate(-h);
+    const h2 = vehicle ? vehicle.heading : player.heading;
+    g.save(); g.translate(px, pz); g.rotate(-h2);
     g.fillStyle = '#66ddff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill();
     g.restore();
   }

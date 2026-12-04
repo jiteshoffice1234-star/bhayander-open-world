@@ -1,34 +1,25 @@
-// Procedural Bhayander: road grid, blocks, buildings, footpaths, props,
-// the railway corridor and the landmarks. Pure three.js, all code-generated.
-// Slice 1 uses a stylised grid layout inspired by Bhayander East/West and its
-// railway line; OSM-based real geometry lands in a later phase (see ROADMAP).
+// World: real Bhayander geography from OpenStreetMap (ODbL attribution in
+// ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
+// if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
-const PITCH = CONFIG.block + CONFIG.road;
-const W = CONFIG.grid * PITCH;
-const R = CONFIG.road, B = CONFIG.block;
-
-export const LANDMARKS = {}; // filled during build: name -> {x,z,icon,color}
+const LANE = 3.2;
 
 export class World {
-  constructor(scene) {
+  constructor(scene, osm) {
     this.scene = scene;
-    this.LANDMARKS = LANDMARKS; // shared registry, also exported for tools
-    this.colliders = [];        // AABBs {minX,maxX,minZ,maxZ,h}
-    this.hash = new Map();      // spatial hash cell -> collider indices
-    this.roadNodes = [];        // [i,j] intersection points for traffic
-    this.pedPaths = [];         // footpath segments {x1,z1,x2,z2}
-    this.railY = CONFIG.railRow;
+    this.osm = osm || null;
+    this.colliders = [];
+    this.hash = new Map();
+    this.LANDMARKS = {};
+    this.pedPaths = [];
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.build();
+    if (this.osm) this.buildOsm(); else this.buildGrid();
   }
 
-  cellOf(x, z) {
-    const cx = Math.floor((x + W / 2) / 38), cz = Math.floor((z + W / 2) / 38);
-    return cx + ',' + cz;
-  }
+  // ---------- shared collision helpers ----------
   addCollider(aabb) {
     const i = this.colliders.push(aabb) - 1;
     for (let cx = Math.floor(aabb.minX / 38); cx <= Math.floor(aabb.maxX / 38); cx++)
@@ -43,243 +34,313 @@ export class World {
     for (let cx = Math.floor((x - r) / 38); cx <= Math.floor((x + r) / 38); cx++)
       for (let cz = Math.floor((z - r) / 38); cz <= Math.floor((z + r) / 38); cz++) {
         const list = this.hash.get(cx + ',' + cz);
-        if (list) for (const i of list) if (!out.includes(this.colliders[i])) out.push(this.colliders[i]);
+        if (list) for (const i of list) { const c = this.colliders[i]; if (!out.includes(c)) out.push(c); }
       }
     return out;
   }
-
-  // --- geometry helpers -------------------------------------------------
-  roadCenter(i) { return i * PITCH + B + R / 2 - W / 2; } // road line index i in [0..grid]
-  blockStart(i) { return i * PITCH - W / 2; }
-
-  build() {
-    this.buildGround();
-    this.buildRoads();
-    this.buildBlocks();
-    this.buildRailway();
-    this.buildProps();
-    this.buildLandmarks();
+  clampXZ(x, z, m = 6) {
+    const e = this.extents;
+    return [THREE.MathUtils.clamp(x, e.minx + m, e.maxx - m), THREE.MathUtils.clamp(z, e.minz + m, e.maxz - m)];
   }
 
-  buildGround() {
-    const g = new THREE.Mesh(
-      new THREE.PlaneGeometry(W + 400, W + 400),
-      new THREE.MeshLambertMaterial({ color: 0x8a7f6a })
-    );
-    g.rotation.x = -Math.PI / 2; g.position.y = -0.05;
-    this.group.add(g);
+  // ---------- OSM world ----------
+  buildOsm() {
+    const d = this.osm, N = d.nodes;
+    this.nodes = [];
+    for (let i = 0; i < N.length; i += 2) this.nodes.push({ x: N[i], z: N[i + 1] });
+    this.extents = d.extents;
+    const e = d.extents;
+    this.center = { x: (e.minx + e.maxx) / 2, z: (e.minz + e.maxz) / 2 };
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(e.maxx - e.minx + 500, e.maxz - e.minz + 500),
+      new THREE.MeshLambertMaterial({ color: 0x8a7f6a }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(this.center.x, -0.05, this.center.z);
+    this.group.add(ground);
+
+    this.buildRoadMesh(d.roads);
+    this.buildRail(d.rails);
+    this.buildTrafficGraph(d.roads);
+    this.buildBuildings(d.roads);
+    this.buildStation();
+    this.buildCityLandmarks();
+    this.buildPedPaths();
+    this.buildMinimapData(d.roads);
   }
 
-  buildRoads() {
-    const roadMat = new THREE.MeshLambertMaterial({ color: 0x3c3c40 });
-    const footMat = new THREE.MeshLambertMaterial({ color: 0x9d968a });
-    const markMat = new THREE.MeshBasicMaterial({ color: 0xd8d3c2 });
-    const roadLen = W, footLen = W;
-    const addBox = (w, d, x, z, y, mat) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), mat);
-      m.position.set(x, y, z); this.group.add(m); return m;
+  // Roads as one merged BufferGeometry: a quad per segment, width by class.
+  buildRoadMesh(roads) {
+    const pos = [], col = [];
+    const cRoad = new THREE.Color(0x3c3c40), cFoot = new THREE.Color(0x9d968a);
+    const widths = this.osm.widths;
+    const quad = (x1, z1, x2, z2, w, color) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz) || 1;
+      const nx = dz / len * w / 2, nz = -dx / len * w / 2;
+      const y = 0.03;
+      // two triangles: p1a p1b p2b, p1a p2b p2a
+      pos.push(x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x2 - nx, y, z2 - nz);
+      pos.push(x1 + nx, y, z1 + nz, x2 - nx, y, z2 - nz, x2 + nx, y, z2 + nz);
+      for (let k = 0; k < 6; k++) col.push(color.r, color.g, color.b);
     };
-    // NS roads (varying x) and EW roads (varying z), grid+1 lines each
-    for (let i = 0; i <= CONFIG.grid; i++) {
-      const c = this.roadCenter(i);
-      addBox(R, roadLen, c, 0, 0, roadMat);              // NS road
-      addBox(roadLen, R, 0, c, 0, roadMat);              // EW road
-      addBox(CONFIG.footpath, footLen, c - R / 2 - CONFIG.footpath / 2, 0, 0.12, footMat);
-      addBox(CONFIG.footpath, footLen, c + R / 2 + CONFIG.footpath / 2, 0, 0.12, footMat);
-      addBox(footLen, CONFIG.footpath, 0, c - R / 2 - CONFIG.footpath / 2, 0.12, footMat);
-      addBox(footLen, CONFIG.footpath, 0, c + R / 2 + CONFIG.footpath / 2, 0.12, footMat);
-      // centre dashes along NS road
-      for (let s = 0; s < CONFIG.grid; s++) {
-        const z = this.blockStart(s) + PITCH / 2;
-        addBox(0.3, 3, c, z, 0.06, markMat);
-        addBox(3, 0.3, z, c, 0.06, markMat);
-      }
-      // footpath segments for pedestrians
-      this.pedPaths.push({ x1: c - R / 2 - CONFIG.footpath / 2, z1: -W / 2, x2: c - R / 2 - CONFIG.footpath / 2, z2: W / 2 });
-      this.pedPaths.push({ x1: -W / 2, z1: c - R / 2 - CONFIG.footpath / 2, x2: W / 2, z2: c - R / 2 - CONFIG.footpath / 2 });
-    }
-    // traffic graph nodes at every intersection
-    for (let i = 0; i <= CONFIG.grid; i++)
-      for (let j = 0; j <= CONFIG.grid; j++)
-        this.roadNodes.push({ i, j, x: this.roadCenter(i), z: this.roadCenter(j) });
-  }
-
-  buildBlocks() {
-    const palette = [0xd9c9a8, 0xcfe0d8, 0xe8d8b0, 0xd8c8c0, 0xbcd0dc, 0xe0d0c8, 0xc8d8b8, 0xdfc2b0];
-    const glassMat = new THREE.MeshLambertMaterial({ color: 0x2b3a4a });
-    const buildings = [], windowBands = [], signs = [];
-    const centerI = CONFIG.grid / 2;
-    for (let bi = 0; bi < CONFIG.grid; bi++) {
-      for (let bj = 0; bj < CONFIG.grid; bj++) {
-        if (bj === this.railY) continue; // railway corridor row
-        const x0 = this.blockStart(bi) + 4, z0 = this.blockStart(bj) + 4;
-        const inner = B - 8;
-        const cx = x0 + inner / 2, cz = z0 + inner / 2;
-        const distC = Math.hypot(bi - centerI, bj - centerI);
-        const kind = (bi === 1 && bj === 1) ? 'police' : (bi === 8 && bj === 8) ? 'hospital'
-          : (bi === 8 && bj === 1) ? 'market' : (bi === 1 && bj === 8) ? 'park' : (bi === 4 && bj === 6) ? 'petrol' : null;
-        if (kind) { this.buildLandmark(kind, x0, z0, inner); LANDMARKS[kind] = { x: cx, z: cz }; continue; }
-        const n = 2 + Math.floor(Math.random() * 3);
-        for (let k = 0; k < n; k++) {
-          const w = 8 + Math.random() * (inner / n - 6), d = 8 + Math.random() * 10;
-          const px = x0 + (k + 0.5) * (inner / n) + (Math.random() - 0.5) * 3;
-          const pz = z0 + 4 + Math.random() * (inner - 12);
-          const h = distC < 2.2 ? 18 + Math.random() * 26 : 7 + Math.random() * 11;
-          buildings.push({ x: px, z: pz, w, d, h, color: palette[(bi * 7 + bj * 3 + k) % palette.length] });
-          this.addCollider({ minX: px - w / 2, maxX: px + w / 2, minZ: pz - d / 2, maxZ: pz + d / 2, h });
-          const bands = Math.max(1, Math.round(h / 6));
-          for (let b = 1; b <= bands; b++)
-            windowBands.push({ x: px, z: pz, w: w - 1, d: d - 1, y: (h / (bands + 1)) * b });
-          if (distC < 3 && Math.random() < 0.5)
-            signs.push({ x: px + w / 2 + 0.3, z: pz, y: 3 + Math.random() * 2, color: [0xff5533, 0x33cc66, 0xffcc33, 0x3388ff][(bi + bj + k) % 4] });
-        }
+    for (const w of roads) {
+      const t = w[0], wd = widths[t] || 8;
+      for (let i = 1; i < w.length - 1; i++) {
+        const a = this.nodes[w[i]], b = this.nodes[w[i + 1]];
+        quad(a.x, a.z, b.x, b.z, wd, cRoad);
+        if (t <= 2 && (i % 3 === 0)) quad(a.x, a.z, b.x, b.z, wd + 2.4, cFoot); // footpath ribbons on main roads
       }
     }
-    // instanced buildings
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const inst = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), buildings.length);
-    const m4 = new THREE.Matrix4(), col = new THREE.Color();
-    buildings.forEach((b, i) => {
-      m4.compose(new THREE.Vector3(b.x, b.h / 2, b.z), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d));
-      inst.setMatrixAt(i, m4); inst.setColorAt(i, col.setHex(b.color));
-    });
-    this.group.add(inst);
-    // dark window bands slightly proud of facades
-    const wInst = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ color: 0x1d2430 }), windowBands.length);
-    windowBands.forEach((wb, i) => {
-      m4.compose(new THREE.Vector3(wb.x, wb.y, wb.z), new THREE.Quaternion(), new THREE.Vector3(wb.w + 0.4, 1.2, wb.d + 0.4));
-      wInst.setMatrixAt(i, m4);
-    });
-    this.group.add(wInst);
-    // glowing shop signboards
-    if (signs.length) {
-      const sInst = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), signs.length);
-      signs.forEach((s, i) => {
-        m4.compose(new THREE.Vector3(s.x, s.y, s.z), new THREE.Quaternion(), new THREE.Vector3(0.4, 1.4, 3));
-        sInst.setMatrixAt(i, m4); sInst.setColorAt(i, col.setHex(s.color));
-      });
-      this.group.add(sInst);
-    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    this.group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
   }
 
-  buildLandmark(kind, x0, z0, inner) {
-    const cx = x0 + inner / 2, cz = z0 + inner / 2;
-    const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); this.group.add(m); return m; };
-    const addCol = (x, z, w, d, h) => this.addCollider({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, h });
-    if (kind === 'police') {
-      put(new THREE.BoxGeometry(26, 10, 16), new THREE.MeshLambertMaterial({ color: 0xdfe6ee }), cx, 5, cz).name = 'police';
-      addCol(cx, cz, 26, 16, 10);
-      put(new THREE.BoxGeometry(10, 1.6, 0.5), new THREE.MeshBasicMaterial({ color: 0x1a4fd8 }), cx, 8, cz + 8.2);
-    } else if (kind === 'hospital') {
-      put(new THREE.BoxGeometry(30, 16, 18), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), cx, 8, cz);
-      addCol(cx, cz, 30, 18, 16);
-      put(new THREE.BoxGeometry(3, 3, 0.5), new THREE.MeshBasicMaterial({ color: 0xdd3344 }), cx, 12, cz + 9.2);
-    } else if (kind === 'market') {
-      put(new THREE.BoxGeometry(34, 5, 22), new THREE.MeshLambertMaterial({ color: 0xc8a24a }), cx, 2.5, cz);
-      addCol(cx, cz, 34, 22, 5);
-      for (let s = 0; s < 6; s++)
-        put(new THREE.BoxGeometry(4, 2.4, 2.4), new THREE.MeshBasicMaterial({ color: [0xff6644, 0xffcc33, 0x44cc66, 0x55aaff, 0xff88cc, 0xffaa22][s] }), x0 + 6 + s * 5, 6.4, cz + 11.4);
-    } else if (kind === 'park') {
-      put(new THREE.PlaneGeometry(inner, inner), new THREE.MeshLambertMaterial({ color: 0x5d8b4a }), cx, 0.02, cz).rotation.x = -Math.PI / 2;
-      for (let t = 0; t < 14; t++) this.placeTree(x0 + 4 + Math.random() * (inner - 8), z0 + 4 + Math.random() * (inner - 8));
-    } else if (kind === 'petrol') {
-      put(new THREE.BoxGeometry(20, 0.8, 12), new THREE.MeshLambertMaterial({ color: 0xf0f0f0 }), cx, 5.5, cz);
-      for (const p of [-6, 6]) { put(new THREE.CylinderGeometry(0.3, 0.3, 5), new THREE.MeshLambertMaterial({ color: 0xcc3333 }), cx + p, 2.5, cz); addCol(cx + p, cz, 1.2, 1.2, 5); }
-      put(new THREE.CylinderGeometry(0.25, 0.25, 11), new THREE.MeshLambertMaterial({ color: 0x888888 }), cx - 9, 5.5, cz);
-      put(new THREE.CylinderGeometry(0.25, 0.25, 11), new THREE.MeshLambertMaterial({ color: 0x888888 }), cx + 9, 5.5, cz);
+  buildRail(rails) {
+    if (!rails.length) return;
+    const pos = [];
+    const quad = (x1, z1, x2, z2, w) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz) || 1;
+      const nx = dz / len * w / 2, nz = -dx / len * w / 2, y = 0.06;
+      pos.push(x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x2 - nx, y, z2 - nz);
+      pos.push(x1 + nx, y, z1 + nz, x2 - nx, y, z2 - nz, x2 + nx, y, z2 + nz);
+    };
+    let longest = null;
+    for (const w of rails) {
+      if (!longest || w.length > longest.length) longest = w;
+      for (let i = 0; i < w.length - 1; i++) {
+        const a = this.nodes[w[i]], b = this.nodes[w[i + 1]];
+        quad(a.x, a.z, b.x, b.z, 8);
+      }
     }
-  }
-
-  buildRailway() {
-    const row = this.railY, z0 = this.blockStart(row) + 4, cz = z0 + (B - 8) / 2;
-    const ballast = new THREE.Mesh(new THREE.BoxGeometry(W - 20, 0.4, 12), new THREE.MeshLambertMaterial({ color: 0x6b6255 }));
-    ballast.position.set(0, 0.2, cz); this.group.add(ballast);
-    const railMat = new THREE.MeshBasicMaterial({ color: 0x7a7468 });
-    for (const off of [-2.2, 2.2]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(W - 20, 0.15, 0.25), railMat);
-      rail.position.set(0, 0.55, cz + off); this.group.add(rail);
-    }
-    for (let x = -W / 2 + 10; x < W / 2 - 10; x += 6) {
-      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 5.4), new THREE.MeshLambertMaterial({ color: 0x4a3f33 }));
-      tie.position.set(x, 0.42, cz); this.group.add(tie);
-    }
-    // station: platform + building, placed near the middle (Bhayandar station)
-    const sx = 0;
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(46, 1.1, 7), new THREE.MeshLambertMaterial({ color: 0xb8b0a0 }));
-    plat.position.set(sx, 0.55, cz + 8.5); this.group.add(plat);
-    const stn = new THREE.Mesh(new THREE.BoxGeometry(34, 7, 12), new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }));
-    stn.position.set(sx, 3.5, cz + 17); this.group.add(stn);
-    this.addCollider({ minX: sx - 17, maxX: sx + 17, minZ: cz + 11, maxZ: cz + 23, h: 7 });
-    const board = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 0.4), new THREE.MeshBasicMaterial({ color: 0x2f66c4 }));
-    board.position.set(sx, 6, cz + 23.2); this.group.add(board);
-    LANDMARKS.station = { x: sx, z: cz + 12 };
-    LANDMARKS.chai = { x: sx + 16, z: cz + 9 }; // chai stall on the platform
-    const chai = new THREE.Mesh(new THREE.BoxGeometry(3, 2.6, 3), new THREE.MeshLambertMaterial({ color: 0x9a6b3f }));
-    chai.position.set(LANDMARKS.chai.x, 1.3, LANDMARKS.chai.z); this.group.add(chai);
-    // the local train: a long rake shuttling along the corridor
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    this.group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x6b6255 })));
+    // local train shuttling along the longest track
+    const pts = longest.map(i => this.nodes[i]);
+    const rail = this.makeOffsetPath(pts, 0);
+    this.trainPath = rail; this.trainLen = rail.len;
     const train = new THREE.Group();
     for (let c = 0; c < 4; c++) {
       const coach = new THREE.Mesh(new THREE.BoxGeometry(18, 3.4, 3), new THREE.MeshLambertMaterial({ color: c === 0 ? 0x9a2020 : 0xb0b8c4 }));
       coach.position.x = c * 19; train.add(coach);
     }
-    train.position.set(-W / 2 + 30, 2.2, cz); this.group.add(train);
-    this.train = train; this.trainT = 0;
+    train.position.y = 2.2; this.group.add(train); this.train = train;
   }
 
-  placeTree(x, z) {
-    if (!this._treeTrunk) {
-      this._treeTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 3), new THREE.MeshLambertMaterial({ color: 0x5a4632 }), 400);
-      this._treeTop = new THREE.InstancedMesh(new THREE.SphereGeometry(1.8, 6, 5), new THREE.MeshLambertMaterial({ color: 0x3f7d3a }), 400);
-      this._treeN = 0; this.group.add(this._treeTrunk, this._treeTop);
-    }
-    if (this._treeN >= 400) return;
-    const m = new THREE.Matrix4();
-    m.setPosition(x, 1.5, z); this._treeTrunk.setMatrixAt(this._treeN, m);
-    m.setPosition(x, 3.8, z); this._treeTop.setMatrixAt(this._treeN, m);
-    this._treeN++;
-  }
-
-  buildProps() {
-    // streetlights along NS roads (instanced poles + glowing heads)
-    const n = (CONFIG.grid + 1) * 10;
-    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 7), new THREE.MeshLambertMaterial({ color: 0x4a4a4a }), n);
-    const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.25, 0.35), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), n);
-    const m = new THREE.Matrix4(); let k = 0;
-    for (let i = 0; i <= CONFIG.grid; i++) {
-      const c = this.roadCenter(i);
-      for (let s = 0; s < 10 && k < n; s++) {
-        const z = this.blockStart(s) + PITCH / 2;
-        m.setPosition(c - R / 2 - 0.6, 3.5, z); poles.setMatrixAt(k, m);
-        m.setPosition(c - R / 2 - 0.2, 7, z); heads.setMatrixAt(k, m); k++;
+  // Traffic graph: split ways at shared nodes, offset each edge for LHT lanes.
+  buildTrafficGraph(roads) {
+    const usage = new Map();
+    for (const w of roads) for (let i = 1; i < w.length; i++) usage.set(w[i], (usage.get(w[i]) || 0) + 1);
+    this.edges = []; this.adj = new Map();
+    const addAdj = (n, ei) => { if (!this.adj.has(n)) this.adj.set(n, []); this.adj.get(n).push(ei); };
+    for (const w of roads) {
+      if (w[0] === 5) continue; // service roads stay out of through-traffic
+      let start = 1;
+      for (let i = 1; i < w.length; i++) {
+        const isEnd = i === w.length - 1, isNode = (usage.get(w[i]) || 0) >= 2;
+        if (isEnd || (isNode && i > start)) {
+          const pts = w.slice(start, i + 1).map(n => this.nodes[n]);
+          if (pts.length >= 2) {
+            const off = this.makeOffsetPath(pts, LANE);
+            const ei = this.edges.length;
+            this.edges.push({ pts: off.pts, len: off.len, a: w[start], b: w[i], width: this.osm.widths[w[0]] || 8 });
+            addAdj(w[start], ei); addAdj(w[i], ei);
+          }
+          start = isEnd ? start : i;
+        }
       }
     }
-    poles.count = heads.count = k; this.group.add(poles, heads);
-    this.streetLamps = heads;
-    // trees sprinkled along footpaths + a few parked cars (visual)
-    for (let t = 0; t < 120; t++) {
-      const i = Math.floor(Math.random() * (CONFIG.grid + 1));
-      const c = this.roadCenter(i);
-      const along = (Math.random() - 0.5) * (W - 40);
-      if (Math.random() < 0.5) this.placeTree(c + (R / 2 + 2) * (Math.random() < 0.5 ? -1 : 1), along);
-      else this.placeTree(along, c + (R / 2 + 2) * (Math.random() < 0.5 ? -1 : 1));
+  }
+
+  // Offset a polyline sideways by `off` metres (positive = right of travel).
+  makeOffsetPath(pts, off) {
+    const out = []; let len = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const q = pts[Math.min(i + 1, pts.length - 1)], r = pts[Math.max(i - 1, 0)];
+      let dx = q.x - r.x, dz = q.z - r.z; const l = Math.hypot(dx, dz) || 1;
+      const nx = dz / l, nz = -dx / l; // right of travel
+      out.push({ x: p.x + nx * off, z: p.z + nz * off, s: 0 });
+    }
+    for (let i = 1; i < out.length; i++) {
+      len += Math.hypot(out[i].x - out[i - 1].x, out[i].z - out[i - 1].z);
+      out[i].s = len;
+    }
+    return { pts: out, len: Math.max(0.001, len) };
+  }
+
+  posOnPath(path, s) {
+    const pts = path.pts;
+    s = THREE.MathUtils.clamp(s, 0, path.len);
+    let lo = 0, hi = pts.length - 1;
+    while (lo < hi - 1) { const mid = (lo + hi) >> 1; if (pts[mid].s <= s) lo = mid; else hi = mid; }
+    const a = pts[lo], b = pts[hi];
+    const seg = (b.s - a.s) || 0.001, f = (s - a.s) / seg;
+    return new THREE.Vector3(a.x + (b.x - a.x) * f, 0, a.z + (b.z - a.z) * f);
+  }
+
+  buildBuildings(roads) {
+    const palette = [0xd9c9a8, 0xcfe0d8, 0xe8d8b0, 0xd8c8c0, 0xbcd0dc, 0xe0d0c8, 0xc8d8b8, 0xdfc2b0];
+    const items = [];
+    const stn = this.osm.station;
+    let seed = 42;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (const w of roads) {
+      if (w[0] === 5) continue;
+      const wd = this.osm.widths[w[0]] || 8;
+      let side = rnd() < 0.5 ? 1 : -1, nextAt = rnd() * 20;
+      let s = 0;
+      const pts = [];
+      for (let i = 1; i < w.length; i++) pts.push(this.nodes[w[i]]);
+      const path = this.makeOffsetPath(pts, 0);
+      while (s < path.len) {
+        const p = this.posOnPath(path, s);
+        if (Math.hypot(p.x - stn.x, p.z - stn.z) > 45) {
+          const q = this.posOnPath(path, Math.min(path.len, s + 12));
+          let dx = q.x - p.x, dz = q.z - p.z; const l = Math.hypot(dx, dz) || 1;
+          const bx = p.x + (dz / l) * side * (wd / 2 + 6 + rnd() * 4);
+          const bz = p.z + (-dx / l) * side * (wd / 2 + 6 + rnd() * 4);
+          const bw = 7 + rnd() * 8, bd = 7 + rnd() * 8;
+          const h = w[0] <= 1 ? 14 + rnd() * 22 : 6 + rnd() * 12;
+          if (!items.some(it => Math.abs(it.x - bx) < 9 && Math.abs(it.z - bz) < 9))
+            items.push({ x: bx, z: bz, w: bw, d: bd, h, color: palette[(items.length * 7 + w[0]) % palette.length] });
+          side *= -1;
+        }
+        s += 24 + rnd() * 14;
+        if (items.length >= 6000) break;
+      }
+      if (items.length >= 6000) break;
+    }
+    this.buildInstanced(items);
+  }
+
+  buildInstanced(items) {
+    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), items.length);
+    const m4 = new THREE.Matrix4(), col = new THREE.Color();
+    items.forEach((b, i) => {
+      m4.compose(new THREE.Vector3(b.x, b.h / 2, b.z), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d));
+      inst.setMatrixAt(i, m4); inst.setColorAt(i, col.setHex(b.color));
+      this.addCollider({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, h: b.h });
+    });
+    this.group.add(inst);
+  }
+
+  buildStation() {
+    const s = this.osm.station;
+    const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); this.group.add(m); return m; };
+    const addCol = (x, z, w, d, h) => this.addCollider({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, h });
+    // platform on the west side, station building beside it, chai stall nearby
+    put(new THREE.BoxGeometry(46, 1.1, 8), new THREE.MeshLambertMaterial({ color: 0xb8b0a0 }), s.x - 8, 0.55, s.z);
+    put(new THREE.BoxGeometry(30, 7, 13), new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }), s.x - 26, 3.5, s.z);
+    addCol(s.x - 26, s.z, 30, 13, 7);
+    put(new THREE.BoxGeometry(13, 2, 0.4), new THREE.MeshBasicMaterial({ color: 0x2f66c4 }), s.x - 26, 6, s.z + 6.9);
+    put(new THREE.BoxGeometry(3, 2.6, 3), new THREE.MeshLambertMaterial({ color: 0x9a6b3f }), s.x - 12, 1.3, s.z + 6);
+    this.LANDMARKS.station = { x: s.x - 12, z: s.z + 6 };
+    this.LANDMARKS.chai = { x: s.x - 12, z: s.z + 9 };
+    this.station = { x: s.x - 10, z: s.z + 14 };
+  }
+
+  buildCityLandmarks() {
+    // spread market / police / hospital / petrol / park over nearby intersections
+    const near = [];
+    for (const [n, eis] of this.adj) {
+      if (eis.length < 3) continue; // proper junctions only
+      const nd = this.nodes[n];
+      const d = Math.hypot(nd.x - this.osm.station.x, nd.z - this.osm.station.z);
+      if (d > 120 && d < 1400) near.push({ n, nd, d, ang: Math.atan2(nd.z - this.osm.station.z, nd.x - this.osm.station.x) });
+    }
+    const want = { market: 0, police: Math.PI / 2, hospital: Math.PI, petrol: -Math.PI / 2 };
+    const picked = {};
+    for (const [kind, ang] of Object.entries(want)) {
+      let best = null;
+      for (const c of near) {
+        let da = Math.abs(((c.ang - ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        const score = da * 2 + c.d / 1400;
+        if (!best || score < best.score) best = { c, score };
+      }
+      if (best) picked[kind] = best.c.nd;
+    }
+    const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); this.group.add(m); return m; };
+    const addCol = (x, z, w, d, h) => this.addCollider({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, h });
+    for (const [kind, nd] of Object.entries(picked)) {
+      if (!nd) continue;
+      if (kind === 'market') {
+        put(new THREE.BoxGeometry(34, 5, 22), new THREE.MeshLambertMaterial({ color: 0xc8a24a }), nd.x, 2.5, nd.z);
+        addCol(nd.x, nd.z, 34, 22, 5);
+      } else if (kind === 'police') {
+        put(new THREE.BoxGeometry(26, 10, 16), new THREE.MeshLambertMaterial({ color: 0xdfe6ee }), nd.x, 5, nd.z);
+        addCol(nd.x, nd.z, 26, 16, 10);
+      } else if (kind === 'hospital') {
+        put(new THREE.BoxGeometry(30, 16, 18), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), nd.x, 8, nd.z);
+        addCol(nd.x, nd.z, 30, 18, 16);
+      } else if (kind === 'petrol') {
+        put(new THREE.BoxGeometry(20, 0.8, 12), new THREE.MeshLambertMaterial({ color: 0xf0f0f0 }), nd.x, 5.5, nd.z);
+        put(new THREE.CylinderGeometry(0.25, 0.25, 11), new THREE.MeshLambertMaterial({ color: 0x888888 }), nd.x - 9, 5.5, nd.z);
+        put(new THREE.CylinderGeometry(0.25, 0.25, 11), new THREE.MeshLambertMaterial({ color: 0x888888 }), nd.x + 9, 5.5, nd.z);
+      }
+      this.LANDMARKS[kind] = { x: nd.x, z: nd.z };
     }
   }
 
-  buildLandmarks() {
-    // chai stall interaction point + park/landmark registration happens above
+  buildPedPaths() {
+    // footpath walks: offset from random main-road edges
+    const cands = this.edges.filter(e => e.width >= 9);
+    for (let i = 0; i < 90 && cands.length; i++) {
+      const e = cands[Math.floor(Math.random() * cands.length)];
+      const a = e.pts[0], b = e.pts[e.pts.length - 1];
+      this.pedPaths.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z });
+    }
+  }
+
+  buildMinimapData(roads) {
+    const out = [];
+    for (const w of roads) {
+      for (let i = 1; i < w.length - 1; i += 2) {
+        const a = this.nodes[w[i]], b = this.nodes[w[i + 1]];
+        out.push(a.x, a.z, b.x, b.z);
+      }
+    }
+    this.mapRoads = out;
   }
 
   update(dt) {
-    // shuttle the train back and forth along the corridor (ping-pong)
-    this.trainT += dt * 0.012;
-    const range = W - 90;
-    const phase = this.trainT % 2;
-    const f = phase < 1 ? phase : 2 - phase; // 0 -> 1 -> 0 triangle wave
-    this.train.position.x = -range / 2 + f * range;
-    this.train.rotation.y = phase < 1 ? 0 : Math.PI;
+    if (this.trainPath) {
+      this.trainT = (this.trainT || 0) + dt * 9;
+      const L = this.trainLen;
+      const f = this.trainT % (L * 2);
+      const s = f < L ? f : L * 2 - f;
+      const p = this.posOnPath(this.trainPath, s);
+      const q = this.posOnPath(this.trainPath, Math.min(L, s + 1));
+      this.train.position.set(p.x, 2.2, p.z);
+      this.train.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
+    }
   }
 
-  // Node lookup for traffic AI
-  node(i, j) { return this.roadNodes[i * (CONFIG.grid + 1) + j]; }
-  inBounds(x, z, m = 6) { return Math.abs(x) < W / 2 - m && Math.abs(z) < W / 2 - m; }
+  // ---------- stylised grid fallback (previous v0.1 world) ----------
+  buildGrid() {
+    // Kept as an offline fallback; original grid generator lives in git history.
+    const G = CONFIG.grid, PITCH = CONFIG.block + CONFIG.road, W = G * PITCH, R = CONFIG.road, B = CONFIG.block;
+    this.extents = { minx: -W / 2, maxx: W / 2, minz: -W / 2, maxz: W / 2 };
+    this.center = { x: 0, z: 0 };
+    const rc = i => i * PITCH + B + R / 2 - W / 2;
+    const mat = new THREE.MeshLambertMaterial({ color: 0x3c3c40 });
+    for (let i = 0; i <= G; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(R, 0.1, W), mat); m.position.set(rc(i), 0, 0); this.group.add(m);
+      const m2 = new THREE.Mesh(new THREE.BoxGeometry(W, 0.1, R), mat); m2.position.set(0, 0, rc(i)); this.group.add(m2);
+    }
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 400, W + 400), new THREE.MeshLambertMaterial({ color: 0x8a7f6a }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; this.group.add(ground);
+    this.station = { x: 0, z: 62 };
+    this.LANDMARKS = { station: { x: 0, z: 50 }, chai: { x: 16, z: 50 } };
+    this.trainPath = null;
+    const railZ = G / 2 * PITCH - W / 2 + B / 2;
+    const rr = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, 12), new THREE.MeshLambertMaterial({ color: 0x6b6255 }));
+    rr.position.set(0, 0.2, railZ); this.group.add(rr);
+    this.LANDMARKS.police = { x: -W / 4, z: -W / 4 }; this.LANDMARKS.market = { x: W / 4, z: -W / 4 };
+    this.LANDMARKS.hospital = { x: W / 4, z: W / 4 }; this.LANDMARKS.petrol = { x: -W / 4, z: W / 4 };
+    this.pedPaths.push({ x1: -W / 2, z1: railZ + 20, x2: W / 2, z2: railZ + 20 });
+  }
 }

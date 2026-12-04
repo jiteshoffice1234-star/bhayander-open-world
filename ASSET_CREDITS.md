@@ -3,7 +3,9 @@
 - All geometry is generated in code from three.js primitives. No downloaded models or textures.
 - All sounds are synthesised at runtime with WebAudio. No copyrighted audio.
 - three.js (MIT licence), loaded from jsDelivr CDN.
-- The city layout is an original stylised interpretation inspired by the geography of
-  Bhayander, Maharashtra. Future phases importing OpenStreetMap data will credit
-  "(c) OpenStreetMap contributors, ODbL 1.0" as required.
+- Road and rail network: real OpenStreetMap data for the Bhayander area, processed into
+  src/data/bhayander_roads.json. Required attribution:
+  **Map data (c) OpenStreetMap contributors, ODbL 1.0** (https://www.openstreetmap.org/copyright).
+  Building shapes, landmark buildings and the station are original procedural approximations
+  placed near their real locations; they are not exact replicas.
 - Story, characters and dialogue are original. Not affiliated with Rockstar Games or GTA.

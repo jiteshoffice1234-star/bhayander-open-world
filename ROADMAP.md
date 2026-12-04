@@ -1,8 +1,9 @@
 # ROADMAP
 
 Phase 1 (v0.1 "First Drive") - DONE: world, player, vehicles, traffic, wanted, missions, HUD, saves.
-Phase 2 - Real geography: OSM road import for Bhayander East/West (ODbL attribution), real road
-names, streaming chunks so the map grows beyond one grid.
+Phase 2 - Real geography: IN PROGRESS (core shipped in v0.2): real OSM road/rail network is in,
+traffic drives the real graph. Remaining: real road names, streaming chunks for far distances,
+water bodies, junction-level signals.
 Phase 3 - Combat: melee, weapons inventory, shooting, enemy AI, damage model.
 Phase 4 - Life systems: shops, vehicle showroom and ownership, garages, fuel, property.
 Phase 5 - Weather: rain, fog, wet roads, seasonal audio.

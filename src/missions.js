@@ -16,7 +16,7 @@ const STORY = [
     id: 'first-ride', title: 'First Ride',
     give: 'Bhayander is too big to walk. Find a vehicle parked on the street and drive to the market.',
     objective: 'Get in any vehicle and drive to Navghar Market',
-    target: () => game.world.LANDMARKS.market, radius: 9,
+    target: () => game.world.LANDMARKS.market || game.world.station, radius: 12,
     needVehicle: true, reward: CONFIG.money.missionDrive,
     done: 'Good driving. The market crowd noticed your parallel parking skills (or lack of them).', next: 'deliveries'
   }
@@ -87,7 +87,8 @@ export class Missions {
       }
     } else if (this.playerNear({ x: m.x, z: m.z }, 10)) {
       this.carrying = true;
-      this.dropAt = { x: this.world.LANDMARKS.hospital.x, z: this.world.LANDMARKS.hospital.z };
+      const hos = this.world.LANDMARKS.hospital || this.world.station;
+      this.dropAt = { x: hos.x, z: hos.z };
       this.marker.visible = true; this.marker.position.set(this.dropAt.x, 13, this.dropAt.z);
       this.bus.emit('objective', 'Deliver the parcel to the hospital parking area');
       this.audio?.blip(600); return true;

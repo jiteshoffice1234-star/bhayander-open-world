@@ -1,6 +1,6 @@
 # PROJECT STATUS
 
-Updated: 2026-12-04, v0.1.0 "First Drive"
+Updated: 2026-12-04, v0.2.0 "Real Streets" (phase 2 of the roadmap)
 
 ## Working now
 - World generation: 10x10 block grid, roads, footpaths, lane markings, instanced buildings,
@@ -15,7 +15,12 @@ Updated: 2026-12-04, v0.1.0 "First Drive"
 - Day/night cycle, engine/horn audio, save/load, settings, autosave
 
 ## Known limitations (honest list)
-- City is a stylised grid inspired by Bhayander, not yet real OSM geometry
+- Roads and rails are real OSM geometry; buildings and landmark buildings are procedural
+  approximations near their real locations
+- Minimap draws a 560 m local window; full map shows the whole 13 x 11 km city
+- Streetlamp brightness does not yet change at night; no weather yet; no interiors
+- Traffic signals use one global phase, not per-junction timing
+- Combat/weapons not yet implemented (planned phase 3)
 - Combat/weapons not yet implemented (planned phase 3)
 - No weather yet (rain/fog planned); streetlamp brightness does not yet change at night
 - No interior buildings; station area is exterior only
