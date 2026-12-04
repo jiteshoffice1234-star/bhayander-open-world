@@ -9,7 +9,7 @@ export class Player {
     this.pos = new THREE.Vector3(CONFIG.spawn.x, 0, CONFIG.spawn.z);
     this.vel = new THREE.Vector3(); this.onGround = true;
     this.health = 100; this.maxHealth = 100;
-    this.heading = 0; this.camYaw = 0; this.camPitch = -0.25;
+    this.heading = 0; this.camYaw = 0; this.camPitch = 0.32;
     this.firstPerson = false;
     this.inVehicle = null; // set by Game when entering a vehicle
     this.mesh = this.buildBody();
@@ -32,7 +32,7 @@ export class Player {
     this.mesh.visible = true;
     // look
     this.camYaw -= this.input.mouse.dx * 0.0026;
-    this.camPitch = THREE.MathUtils.clamp(this.camPitch - this.input.mouse.dy * 0.0026, -1.2, 0.9);
+    this.camPitch = THREE.MathUtils.clamp(this.camPitch + this.input.mouse.dy * 0.0026, -1.1, 1.1);
     // move relative to camera yaw
     let mx = 0, mz = 0;
     if (this.input.down('KeyW')) mz -= 1;
@@ -96,7 +96,7 @@ export class Player {
         const hit = ray.ray.intersectBox(bb, new THREE.Vector3());
         if (hit) maxD = Math.min(maxD, hit.distanceTo(head) - 0.3);
       }
-      this.camera.position.copy(head).addScaledVector(dir.normalize(), Math.max(1.2, maxD));
+      const p = head.clone().addScaledVector(dir.normalize(), Math.max(1.2, maxD)); p.y = Math.max(0.6, p.y); this.camera.position.copy(p);
       this.camera.lookAt(head);
     }
   }
