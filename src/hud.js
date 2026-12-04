@@ -23,6 +23,17 @@ export class HUD {
     clearTimeout(this._tt); this._tt = setTimeout(() => this.el.toast.style.opacity = 0, ms);
   }
   prompt(text) { this.el.prompt.textContent = text || ''; }
+  bigMsg(title, sub) {
+    let el = document.getElementById('hud-big');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'hud-big';
+      el.innerHTML = '<div class="big-title"></div><div class="big-sub"></div>';
+      document.body.appendChild(el);
+    }
+    el.querySelector('.big-title').textContent = title || '';
+    el.querySelector('.big-sub').textContent = sub || '';
+    el.classList.toggle('shown', !!title);
+  }
   update(player, vehicle, daynight) {
     this.el.money.textContent = '₹ ' + this.money.toLocaleString('en-IN');
     this.el.stars.textContent = '★'.repeat(this.wanted) + '☆'.repeat(5 - this.wanted);

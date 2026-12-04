@@ -13,6 +13,7 @@ export const CONFIG = {
   trafficCounts: { sparse: 14, normal: 26, busy: 40 },
   pedCount: 56,
   policeCars: 4,
+  combat: { punchRange: 1.9, punchCooldown: 0.45, policeContactDps: 12, carHitDamage: 25, wastedFine: 500 },
   money: { start: 2500, chaiHeal: 120, missionIntro: 500, missionDrive: 900, delivery: 350 },
   wanted: { decaySeconds: 30 },
   physics: {

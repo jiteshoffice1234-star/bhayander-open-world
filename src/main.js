@@ -41,6 +41,8 @@ class Game {
       this.renderer.setSize(innerWidth, innerHeight);
     });
     this.bus.on('arrest', () => this.arrest());
+    this.bus.on('damage', amt => this.hurtPlayer(amt));
+    this.punchCd = 0; this.dying = false;
     this.renderer.setAnimationLoop(() => this.tick());
   }
 
@@ -84,7 +86,8 @@ class Game {
         this.vehicles = [];
         const spawnTypes = ['hatch', 'sedan', 'scooter', 'rickshaw', 'suv', 'bike'];
         for (let i = 0; i < spawnTypes.length; i++) {
-          let x = CONFIG.spawn.x + (i - 2.5) * 6.5, z = CONFIG.spawn.z + 12 + (i % 2) * 7;
+          // station vehicle stand: a row right by the spawn, like a real station lot
+          let x = CONFIG.spawn.x + (i - 2.5) * 2.6, z = CONFIG.spawn.z - 2.5;
           let tries = 0;
           while (tries++ < 20 && this.world.collidersNear(x, z, 2).some(c => x > c.minX - 1.5 && x < c.maxX + 1.5 && z > c.minZ - 1.5 && z < c.maxZ + 1.5)) x += 4;
           const v = new Vehicle(this.scene, spawnTypes[i], x, z, Math.PI / 2);
@@ -139,8 +142,38 @@ class Game {
 
   setWaypoint(x, z) { this.missions.waypoint = { x, z }; this.hud.showToast('Waypoint set'); }
 
+  punch() {
+    if (this.punchCd > 0 || this.dying) return;
+    this.punchCd = CONFIG.combat.punchCooldown;
+    const hit = this.traffic.punchNear(this.player);
+    if (hit) { this.bus.emit('crash'); this.bus.emit('crime', { stars: 1, why: 'assault' }); }
+  }
+
+  hurtPlayer(amt) {
+    if (this.dying) return;
+    this.player.damage(amt);
+  }
+
+  wasted() {
+    this.dying = true;
+    this.hud.bigMsg('WASTED', 'You black out on the street...');
+    this.traffic.wanted = 0; this.traffic.wantedTimer = 0; this.bus.emit('wanted', 0);
+    const fine = Math.min(CONFIG.combat.wastedFine, this.hud.money);
+    setTimeout(() => {
+      const st = this.world.station || CONFIG.spawn;
+      if (this.player.inVehicle) this.exitVehicle();
+      this.player.respawn({ x: st.x, z: st.z });
+      this.player.health = this.player.maxHealth;
+      this.hud.money = Math.max(0, this.hud.money - fine);
+      this.hud.showToast('Hospital bill: Rs.' + fine + '. Take it easy out there.');
+      this.hud.bigMsg('', '');
+      this.dying = false;
+    }, 3200);
+  }
+
   arrest() {
     const pol = this.world.LANDMARKS.police;
+    this.hud.bigMsg('BUSTED', 'The police take you in...');
     this.player.respawn({ x: pol.x, z: pol.z + 14 });
     if (this.player.inVehicle) this.exitVehicle();
     const fine = Math.round(this.hud.money * 0.1);
@@ -148,6 +181,7 @@ class Game {
     this.traffic.wanted = 0; this.traffic.wantedTimer = 0;
     this.bus.emit('wanted', 0);
     this.hud.showToast(`Busted. Released with a Rs.${fine} fine. Stay out of trouble.`);
+    setTimeout(() => this.hud.bigMsg('', ''), 2600);
   }
 
   enterExitVehicle() {
@@ -174,10 +208,15 @@ class Game {
     if (this.state === 'playing' && this.world) {
       // global keys
       if (this.input.pressed('KeyF')) this.enterExitVehicle();
+      if (this.input.pressed('KeyQ') && !this.player.inVehicle) this.punch();
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
       if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
       if (this.input.pressed('KeyE')) { this.bus.emit('interact'); this.tryChai(); if (veh) this.missions.tryDelivery(veh); }
+      // combat timers + death check
+      this.punchCd = Math.max(0, this.punchCd - dt);
+      this.player.tickRecovery(dt);
+      if (this.player.health <= 0 && !this.dying) this.wasted();
       // world + systems
       this.world.update(dt);
       const dn = this.daynight.update(dt);
@@ -237,7 +276,14 @@ window.game = game; // debugging aid
 setInterval(() => {
   if (game.state === 'playing' && game.player && !game.player.inVehicle) {
     const chai = game.world.LANDMARKS.chai;
-    const near = Math.hypot(game.player.pos.x - chai.x, game.player.pos.z - chai.z) < 3;
-    game.hud.prompt(near ? 'Press E - Cut chai (Rs.' + CONFIG.money.chaiHeal + ')' : '');
+    const chaiNear = Math.hypot(game.player.pos.x - chai.x, game.player.pos.z - chai.z) < 3;
+    let veh = null, vd = 4;
+    for (const v of game.vehicles || []) {
+      const d = v.pos.distanceTo(game.player.pos);
+      if (d < vd) { vd = d; veh = v; }
+    }
+    if (chaiNear) game.hud.prompt('Press E - Cut chai (Rs.' + CONFIG.money.chaiHeal + ')');
+    else if (veh) game.hud.prompt('Press F to enter the ' + VEHICLE_TYPES[veh.type].name.toLowerCase());
+    else game.hud.prompt('');
   } else if (game.hud) game.hud.prompt('');
 }, 250);

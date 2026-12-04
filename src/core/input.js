@@ -4,7 +4,7 @@ export class Input {
     this.keys = new Set(); this.once = new Set(); this.mouse = { dx: 0, dy: 0, down: false };
     this.wantLock = false;
     window.addEventListener('keydown', e => {
-      if (['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','KeyF','KeyV','KeyE','KeyH','KeyM','KeyP','Escape','KeyR'].includes(e.code)) e.preventDefault();
+      if (['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','KeyF','KeyV','KeyE','KeyH','KeyM','KeyP','KeyQ','Escape','KeyR'].includes(e.code)) e.preventDefault();
       if (!this.keys.has(e.code)) this.once.add(e.code);
       this.keys.add(e.code);
     });

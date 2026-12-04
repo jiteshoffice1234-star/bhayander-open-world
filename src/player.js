@@ -8,7 +8,7 @@ export class Player {
     this.world = world; this.input = input; this.camera = camera;
     this.pos = new THREE.Vector3(CONFIG.spawn.x, 0, CONFIG.spawn.z);
     this.vel = new THREE.Vector3(); this.onGround = true;
-    this.health = 100; this.maxHealth = 100;
+    this.health = 100; this.maxHealth = 100; this.hurtT = 99;
     this.heading = 0; this.camYaw = 0; this.camPitch = 0.32;
     this.firstPerson = false;
     this.inVehicle = null; // set by Game when entering a vehicle
@@ -25,7 +25,15 @@ export class Player {
     return g;
   }
 
-  respawn(spawn) { this.pos.set(spawn.x, 0, spawn.z); this.vel.set(0, 0, 0); this.health = this.maxHealth; }
+  respawn(spawn) { this.pos.set(spawn.x, 0, spawn.z); this.vel.set(0, 0, 0); this.health = this.maxHealth; this.hurtT = 99; }
+  damage(n) {
+    this.health = Math.max(0, this.health - n); this.hurtT = 0;
+    if (this.health <= 0) this.bus?.emit?.('wasted');
+  }
+  tickRecovery(dt) {
+    this.hurtT += dt;
+    if (this.hurtT > 8 && this.health > 0 && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 2 * dt);
+  }
 
   update(dt) {
     if (this.inVehicle) { this.mesh.visible = false; return; }

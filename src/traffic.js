@@ -84,6 +84,11 @@ export class Traffic {
       car.s += speed * dt;
       if (car.s >= e.len) this.turnOntoNext(car);
       const p = this.posOn(car);
+      // a car ploughing into the player on foot hurts
+      if (!playerVehicle) {
+        const pd = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+        if (pd < 1.6 && speed > 4) this.bus.emit('damage', CONFIG.combat.carHitDamage);
+      }
       const ndx = p.x - car.pos.x, ndz = p.z - car.pos.z;
       if (Math.hypot(ndx, ndz) > 0.01) {
         const want = Math.atan2(ndx, ndz);
@@ -116,6 +121,23 @@ export class Traffic {
     car.s = 0;
     car.axis = Math.abs(next.pts[next.pts.length - 1].x - next.pts[0].x) >
                Math.abs(next.pts[next.pts.length - 1].z - next.pts[0].z) ? 'x' : 'z';
+  }
+
+  punchNear(player) {
+    // knock down the nearest pedestrian in front of the player
+    let best = null, bd = CONFIG.combat.punchRange;
+    const f = new THREE.Vector3(Math.sin(player.heading), 0, Math.cos(player.heading));
+    for (let p = 0; p < this.peds.length; p++) {
+      const ped = this.peds[p];
+      if (!ped.alive) continue;
+      const span = Math.max(1, Math.hypot(ped.path.x2 - ped.path.x1, ped.path.z2 - ped.path.z1));
+      const px = ped.path.x1 + (ped.path.x2 - ped.path.x1) * ped.t;
+      const pz = ped.path.z1 + (ped.path.z2 - ped.path.z1) * ped.t;
+      const dx = px - player.pos.x, dz = pz - player.pos.z, d = Math.hypot(dx, dz);
+      if (d < bd && (dx * f.x + dz * f.z) / (d || 1) > 0.3) { bd = d; best = ped; }
+    }
+    if (best) { best.alive = false; best.downT = 0; }
+    return best;
   }
 
   updatePeds(dt, playerVehicle) {
@@ -171,6 +193,7 @@ export class Traffic {
         if (!blocked) { pc.pos.x = nx; pc.pos.z = nz; } else pc.heading += 1.2 * dt;
         pc.mesh.position.copy(pc.pos); pc.mesh.rotation.y = pc.heading;
         pc.siren.material.color.setHex(Math.floor(this.time * 6) % 2 ? 0xff3344 : 0x3355ff);
+        if (!playerVehicle && d < 3) this.bus.emit('damage', CONFIG.combat.policeContactDps * dt);
         if (d < 5 && (!playerVehicle || Math.abs(playerVehicle.speed) < 2)) {
           pc.arrestT = (pc.arrestT || 0) + dt;
           if (pc.arrestT > 1.6) { pc.arrestT = 0; this.bus.emit('arrest'); }

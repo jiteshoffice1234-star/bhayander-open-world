@@ -1,6 +1,6 @@
 # PROJECT STATUS
 
-Updated: 2026-12-04, v0.2.0 "Real Streets" (phase 2 of the roadmap)
+Updated: 2026-12-04, v0.3.0 "Rough Streets" (phase 3 of the roadmap)
 
 ## Working now
 - World generation: 10x10 block grid, roads, footpaths, lane markings, instanced buildings,
@@ -20,8 +20,10 @@ Updated: 2026-12-04, v0.2.0 "Real Streets" (phase 2 of the roadmap)
 - Minimap draws a 560 m local window; full map shows the whole 13 x 11 km city
 - Streetlamp brightness does not yet change at night; no weather yet; no interiors
 - Traffic signals use one global phase, not per-junction timing
-- Combat/weapons not yet implemented (planned phase 3)
-- Combat/weapons not yet implemented (planned phase 3)
+- Combat is unarmed punches only; weapons are not yet implemented
+- Police escalation exists (1-5 stars, more jeeps per star) but no roadblocks or helicopter-style pursuit
+- Combat is unarmed punches only; weapons are not yet implemented
+- Police escalation exists (1-5 stars, more jeeps per star) but no roadblocks or helicopter-style pursuit
 - No weather yet (rain/fog planned); streetlamp brightness does not yet change at night
 - No interior buildings; station area is exterior only
 - Traffic signal timing is global, not per-intersection
