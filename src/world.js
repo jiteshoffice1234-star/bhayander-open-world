@@ -14,6 +14,7 @@ export const LANDMARKS = {}; // filled during build: name -> {x,z,icon,color}
 export class World {
   constructor(scene) {
     this.scene = scene;
+    this.LANDMARKS = LANDMARKS; // shared registry, also exported for tools
     this.colliders = [];        // AABBs {minX,maxX,minZ,maxZ,h}
     this.hash = new Map();      // spatial hash cell -> collider indices
     this.roadNodes = [];        // [i,j] intersection points for traffic

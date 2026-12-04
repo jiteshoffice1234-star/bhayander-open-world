@@ -56,7 +56,7 @@ export class HUD {
     // landmarks
     const names = { station: 'STN', police: 'POL', hospital: 'HOS', market: 'MKT', petrol: 'PET', park: 'PARK', chai: 'CHAI' };
     g.font = '9px sans-serif'; g.textAlign = 'center';
-    for (const [k, v] of Object.entries(this.world.LANDMARKS)) {
+    for (const [k, v] of Object.entries(this.world?.LANDMARKS || {})) {
       g.fillStyle = '#f5b942';
       g.beginPath(); g.arc(tx(v.x), ty(v.z), 4, 0, 7); g.fill();
       if (scale > 0.5) { g.fillStyle = '#e8e6df'; g.fillText(names[k] || k, tx(v.x), ty(v.z) - 7); }
