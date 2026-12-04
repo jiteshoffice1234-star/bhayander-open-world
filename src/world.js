@@ -294,7 +294,8 @@ export class World {
     const sp = CONFIG.spawn;
     const mid = e => e.pts[Math.floor(e.pts.length / 2)];
     const nearSt = all.filter(e => Math.hypot(mid(e).x - st.x, mid(e).z - st.z) < 700);
-    const nearSp = all.filter(e => Math.hypot(mid(e).x - sp.x, mid(e).z - sp.z) < 300);
+    // the spawn district has only narrow roads, so spawn walks use every road there
+    const nearSp = this.edges.filter(e => Math.hypot(mid(e).x - sp.x, mid(e).z - sp.z) < 300);
     const cands = nearSp.concat(nearSp, nearSt.length >= 25 ? nearSt : all, all);
     const used = new Set();
     for (let i = 0; i < 90 && cands.length; i++) {
