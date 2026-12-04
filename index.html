@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BHAYANDER OPEN WORLD</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- Main menu -->
+<div id="menu" class="screen">
+  <div class="menu-inner">
+    <h1 class="title">BHAYANDER<span> OPEN WORLD</span></h1>
+    <p class="subtitle">An open-world game set in Bhayander East &amp; West, Maharashtra</p>
+    <div class="menu-buttons">
+      <button id="btn-new">NEW GAME</button>
+      <button id="btn-continue">CONTINUE</button>
+      <button id="btn-settings">SETTINGS</button>
+      <button id="btn-controls">CONTROLS</button>
+    </div>
+    <p class="version">v0.1 "First Drive" &middot; runs in any modern browser</p>
+  </div>
+</div>
+
+<!-- Loading -->
+<div id="loading" class="screen hidden"><div class="loading-inner"><div class="spinner"></div><p id="loading-text">Building Bhayander...</p></div></div>
+
+<!-- Pause -->
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <div class="menu-buttons">
+      <button id="btn-resume">RESUME</button>
+      <button id="btn-save">SAVE GAME</button>
+      <button id="btn-psettings">SETTINGS</button>
+      <button id="btn-quit">QUIT TO MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="screen hidden">
+  <div class="panel">
+    <h2>SETTINGS</h2>
+    <label>Graphics quality
+      <select id="set-quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+    </label>
+    <label>Draw distance
+      <select id="set-draw"><option value="near">Near (best performance)</option><option value="mid" selected>Medium</option><option value="far">Far</option></select>
+    </label>
+    <label>Traffic density
+      <select id="set-traffic"><option value="sparse">Sparse</option><option value="normal" selected>Normal</option><option value="busy">Busy</option></select>
+    </label>
+    <label><input type="checkbox" id="set-shadows"> Shadows</label>
+    <label><input type="checkbox" id="set-audio" checked> Sound</label>
+    <button id="btn-close-settings">BACK</button>
+  </div>
+</div>
+
+<!-- Controls -->
+<div id="controls" class="screen hidden">
+  <div class="panel">
+    <h2>CONTROLS</h2>
+    <table class="keys">
+      <tr><td>W A S D</td><td>Move / steer</td></tr>
+      <tr><td>Shift</td><td>Sprint</td></tr>
+      <tr><td>Space</td><td>Jump / handbrake</td></tr>
+      <tr><td>F</td><td>Enter / exit vehicle</td></tr>
+      <tr><td>V</td><td>First / third person camera</td></tr>
+      <tr><td>E</td><td>Interact</td></tr>
+      <tr><td>H</td><td>Horn</td></tr>
+      <tr><td>M</td><td>World map</td></tr>
+      <tr><td>P or Esc</td><td>Pause</td></tr>
+    </table>
+    <button id="btn-close-controls">BACK</button>
+  </div>
+</div>
+
+<!-- World map -->
+<div id="map" class="screen hidden">
+  <div class="panel wide">
+    <h2>BHAYANDER MAP</h2>
+    <canvas id="bigmap" width="640" height="640"></canvas>
+    <p class="hint">Click the map to set a waypoint. M to close.</p>
+    <button id="btn-close-map">CLOSE</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hud-top-right">
+    <div id="hud-money">₹ 0</div>
+    <div id="hud-stars"></div>
+    <div id="hud-health"><div id="hud-health-fill"></div></div>
+  </div>
+  <div id="minimap-wrap"><canvas id="minimap" width="200" height="200"></canvas></div>
+  <div id="hud-objective"></div>
+  <div id="hud-prompt"></div>
+  <div id="hud-speed"></div>
+  <div id="hud-toast"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
