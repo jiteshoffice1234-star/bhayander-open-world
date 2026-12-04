@@ -46,3 +46,13 @@ buildings and landmark buildings remain procedural approximations near their rea
 - Punch knocked a ped down and raised one wanted star per assault: 1, 2, 3 stars observed on the HUD.
 - Police cars converged on the player at 2-3 stars; contact triggered BUSTED: Rs.250 fine (money 2500 -> 2250), stars cleared, respawn at the police station landmark.
 - Wanted decays 30s after the last crime (config), police contact 12 dps, punch range 1.9m, cooldown 0.45s.
+
+## 2026-12-04 - Phase 3 completion live verification (v0.4.0, ?v=16&debug=1)
+
+All checks run in the live deployed build after the Pages rebuild:
+- Dev J grant + key 3: HUD switched to "Pistol x24", toast "Pistol equipped - 24 rounds".
+- Dev T teleport + Q attack in one burst: ped knocked down on the ground, wanted 0 -> 2 stars (pistol shot adds 2), ammo 24 -> 23. Witness peds fled: nearest-ped distance grew from 3.2m to 4.1m while wanted.
+- Dev G x1 after the shot: wanted 2 -> 3, toast "Police roadblock set up ahead!", two blue police cars parked across the road ahead with flashing lights (screenshot verified).
+- Vehicle-vs-roadblock collider crash test deferred to the phase 4 vehicle polish pass; the collider path is shared with police-car blocking, verified at v0.3.6.
+
+Verdict: phase 3 complete and live. Next: phase 4 life systems.
