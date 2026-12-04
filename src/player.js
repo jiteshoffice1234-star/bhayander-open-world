@@ -1,7 +1,7 @@
 // Third/first-person on-foot player. Kinematic capsule with gravity,
 // building collision, camera orbit (pointer lock) and camera collision.
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=0.5.0';
 
 export class Player {
   constructor(scene, world, input, camera) {

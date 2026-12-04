@@ -1,7 +1,7 @@
 // Drivable vehicles: arcade kinematic physics tuned for low-end hardware.
 // India drives on the left; turning and collision reflect that.
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=0.5.0';
 
 export const VEHICLE_TYPES = {
   hatch: { name: 'Maruti-style hatchback', maxFwd: 30, accel: 11, color: 0xdd4444, len: 3.6, wid: 1.6, h: 1.4 },
@@ -20,6 +20,7 @@ export class Vehicle {
     this.pos = new THREE.Vector3(x, 0, z);
     this.heading = heading; this.speed = 0; this.steerVis = 0;
     this.driver = null; // player reference when occupied
+    this.fuel = CONFIG.life.fuelMax * 0.6; // starts just over half a tank
     this.mesh = this.buildMesh();
     this.mesh.position.copy(this.pos);
     scene.add(this.mesh);
@@ -76,6 +77,11 @@ export class Vehicle {
       if (input.down('Space')) hand = true;
       if (input.pressed('KeyH')) this.honk?.();
     } else throttle = 0;
+    // fuel: burn while the player drives, stall the engine when dry
+    if (this.driver) {
+      this.fuel = Math.max(0, this.fuel - (Math.abs(throttle) * CONFIG.life.drainPerSec + CONFIG.life.idleDrain) * dt);
+      if (this.fuel <= 0) throttle = 0;
+    }
     // longitudinal
     if (throttle > 0) this.speed += s.accel * dt * (1 - Math.min(1, this.speed / s.maxFwd));
     else if (throttle < 0 && this.speed > -p.carMaxRev) this.speed -= s.accel * 0.6 * dt;

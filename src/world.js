@@ -2,7 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=0.5.0';
 
 const LANE = 3.2;
 
@@ -64,6 +64,7 @@ export class World {
     this.buildBuildings(d.roads);
     this.buildStation();
     this.buildCityLandmarks();
+    this.buildLifePOIs();
     this.buildPedPaths();
     this.buildMinimapData(d.roads);
   }
@@ -285,6 +286,41 @@ export class World {
     }
   }
 
+
+  buildLifePOIs() {
+    // life-system POIs: general store, vehicle showroom, garage, flat
+    const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); this.group.add(m); return m; };
+    const addCol = (x, z, w, d, h) => this.addCollider({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, h });
+    const st = this.osm ? this.osm.station : { x: 0, z: 62 };
+    const mk = this.LANDMARKS.market || { x: st.x + 200, z: st.z - 120 };
+    // general store beside the market
+    const store = { x: mk.x + 22, z: mk.z + 18 };
+    put(new THREE.BoxGeometry(8, 4, 6), new THREE.MeshLambertMaterial({ color: 0x7a4f9e }), store.x, 2, store.z);
+    put(new THREE.BoxGeometry(8, 1.2, 0.3), new THREE.MeshBasicMaterial({ color: 0xf5c518 }), store.x, 3.4, store.z + 3.05);
+    addCol(store.x, store.z, 8, 6, 4);
+    this.LANDMARKS.store = store;
+    // vehicle showroom with a display pad out front
+    const show = { x: mk.x + 38, z: mk.z + 18 };
+    put(new THREE.BoxGeometry(13, 5.5, 10), new THREE.MeshLambertMaterial({ color: 0x3a7bd5 }), show.x, 2.75, show.z);
+    addCol(show.x, show.z, 13, 10, 5.5);
+    put(new THREE.BoxGeometry(14, 0.2, 8), new THREE.MeshLambertMaterial({ color: 0x2a2f3a }), show.x, 0.1, show.z + 7);
+    [0x33aa77, 0xdd4444, 0x2e2e34].forEach((c, i) =>
+      put(new THREE.BoxGeometry(1.6, 1.1, 3), new THREE.MeshLambertMaterial({ color: c }), show.x - 4.5 + i * 4.5, 0.65, show.z + 7));
+    this.LANDMARKS.showroom = show;
+    // garage near the station with a spawn bay in front
+    const gar = { x: st.x + 28, z: st.z + 20 };
+    put(new THREE.BoxGeometry(10, 4.5, 8), new THREE.MeshLambertMaterial({ color: 0x8a8f98 }), gar.x, 2.25, gar.z);
+    put(new THREE.BoxGeometry(10, 1, 0.3), new THREE.MeshBasicMaterial({ color: 0x66dd66 }), gar.x, 3.2, gar.z + 4.05);
+    addCol(gar.x, gar.z, 10, 8, 4.5);
+    put(new THREE.BoxGeometry(6, 0.15, 4), new THREE.MeshLambertMaterial({ color: 0x22262e }), gar.x, 0.08, gar.z + 7);
+    this.LANDMARKS.garage = gar;
+    // flat for sale near the station
+    const flat = { x: st.x + 42, z: st.z + 28 };
+    put(new THREE.BoxGeometry(9, 12, 9), new THREE.MeshLambertMaterial({ color: 0xd9a441 }), flat.x, 6, flat.z);
+    addCol(flat.x, flat.z, 9, 9, 12);
+    this.LANDMARKS.flat = flat;
+  }
+
   buildPedPaths() {
     // footpath walks: mostly around the station so streets feel alive at spawn,
     // a few spread wider for exploring, plus short walks right around the
@@ -383,7 +419,7 @@ export class World {
     const rr = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, 12), new THREE.MeshLambertMaterial({ color: 0x6b6255 }));
     rr.position.set(0, 0.2, railZ); this.group.add(rr);
     this.LANDMARKS.police = { x: -W / 4, z: -W / 4 }; this.LANDMARKS.market = { x: W / 4, z: -W / 4 };
-    this.LANDMARKS.hospital = { x: W / 4, z: W / 4 }; this.LANDMARKS.petrol = { x: -W / 4, z: W / 4 };
+    this.LANDMARKS.hospital = { x: W / 4, z: W / 4 }; this.LANDMARKS.petrol = { x: -W / 4, z: W / 4 }; this.LANDMARKS.store = { x: W / 4, z: -W / 4 + 18 }; this.LANDMARKS.showroom = { x: W / 4, z: -W / 4 + 30 }; this.LANDMARKS.garage = { x: 0, z: 84 }; this.LANDMARKS.flat = { x: -W / 4, z: W / 4 + 18 };
     this.pedPaths.push({ x1: -W / 2, z1: railZ + 20, x2: W / 2, z2: railZ + 20 });
   }
 }

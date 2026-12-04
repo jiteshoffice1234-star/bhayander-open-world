@@ -21,4 +21,15 @@ export const CONFIG = {
     carAccel: 14, carBrake: 22, carMaxFwd: 38, carMaxRev: 10, drag: 0.55, turnRate: 2.2, handbrakeGrip: 3.2
   },
   fog: { near: 260, mid: 420, far: 640 }
+  life: {
+    fuelMax: 100, drainPerSec: 0.22, idleDrain: 0.01, lowFrac: 0.25, pricePerUnit: 2.4,
+    showroom: [ { type: 'scooter', price: 5000 }, { type: 'hatch', price: 28000 }, { type: 'suv', price: 65000 } ],
+    store: {
+      vada: { name: 'Vada pav', price: 30, heal: 15 },
+      spray: { name: 'Spray can (clears wanted)', price: 600 }
+    },
+    garageBayOffset: 7,
+    propertyPrice: 100000, propertyRent: 1500
+  }
+
 };

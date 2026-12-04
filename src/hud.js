@@ -1,5 +1,5 @@
 // HUD: money, stars, health, speed, objective, prompts, minimap + big map.
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=0.5.0';
 
 export class HUD {
   constructor(world, bus) {
@@ -11,6 +11,7 @@ export class HUD {
       health: document.getElementById('hud-health-fill'), objective: document.getElementById('hud-objective'),
       prompt: document.getElementById('hud-prompt'), speed: document.getElementById('hud-speed'),
       toast: document.getElementById('hud-toast'), weapon: document.getElementById('hud-weapon'),
+      fuel: document.getElementById('hud-fuel'), fuelFill: document.getElementById('hud-fuel-fill'),
       mini: document.getElementById('minimap'), big: document.getElementById('bigmap')
     };
     this.bus.on('money', amt => { this.money += amt; this.bus.emit('money-changed', this.money); });
@@ -41,6 +42,10 @@ export class HUD {
     this.el.health.style.width = this.health + '%';
     this.el.speed.textContent = vehicle ? Math.round(Math.abs(vehicle.speed) * 3.6) + ' km/h' : '';
     if (this.el.weapon) this.el.weapon.textContent = this._wpnName ? (this._wpnName + (this._wpn === 'pistol' ? ' x' + this._ammo : '')) : '';
+    if (this.el.fuel) {
+      this.el.fuel.style.display = vehicle ? 'block' : 'none';
+      if (vehicle) this.el.fuelFill.style.width = Math.max(0, vehicle.fuel || 0) + '%';
+    }
     this.drawMinimap(player, vehicle);
   }
   drawMinimap(player, vehicle) {
@@ -67,7 +72,7 @@ export class HUD {
       g.moveTo(tx(x1), ty(z1)); g.lineTo(tx(x2), ty(z2));
     }
     g.stroke();
-    const names = { station: 'STN', police: 'POL', hospital: 'HOS', market: 'MKT', petrol: 'PET', chai: 'CHAI' };
+    const names = { station: 'STN', police: 'POL', hospital: 'HOS', market: 'MKT', petrol: 'PET', chai: 'CHAI', store: 'SHOP', showroom: 'SHOW', garage: 'GAR', flat: 'FLAT' };
     g.font = '9px sans-serif'; g.textAlign = 'center';
     for (const [k, v] of Object.entries(this.world.LANDMARKS)) {
       if (!view.full && Math.hypot(v.x - view.cx, v.z - view.cz) > 300 + pad) continue;

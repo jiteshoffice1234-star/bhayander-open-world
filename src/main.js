@@ -1,16 +1,17 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=0.5.0';
 import { Input } from './core/input.js';
 import { Bus } from './core/bus.js';
 import { Save } from './core/save.js';
-import { World } from './world.js?v=0.3.7';
+import { World } from './world.js?v=0.5.0';
 import { Player } from './player.js';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js';
-import { Traffic } from './traffic.js?v=0.3.8';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.0';
+import { LifeSystems } from './life.js';
+import { Traffic } from './traffic.js?v=0.5.0';
 import { DayNight } from './daynight.js';
 import { Missions } from './missions.js';
-import { HUD } from './hud.js?v=0.3.8';
+import { HUD } from './hud.js?v=0.5.0';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 
@@ -112,6 +113,7 @@ class Game {
         }
         this.traffic.spawnTraffic(CONFIG.trafficCounts[this.settings?.traffic || 'normal']);
         this.spawnPickups();
+        this.life = new LifeSystems(this);
       }
       if (save) {
         this.player.pos.set(save.px, 0, save.pz);
@@ -121,6 +123,7 @@ class Game {
         this.hud.money = save.money ?? CONFIG.money.start;
         this.traffic.wanted = save.wanted || 0;
         this.missions.load(save.missions);
+        if (save.life) this.life.load(save.life);
         if (save.weapons) {
           this.weapon = save.weapons.weapon || 'fist';
           this.owned = Object.assign(this.owned, save.weapons.owned || {});
@@ -145,7 +148,7 @@ class Game {
     const data = {
       px: this.player.pos.x, pz: this.player.pos.z, health: this.player.health,
       money: this.hud.money, time: this.daynight.t, wanted: this.traffic.wanted,
-      missions: this.missions.save(), weapons: { weapon: this.weapon, owned: this.owned, ammo: this.ammo }, savedAt: Date.now()
+      missions: this.missions.save(), weapons: { weapon: this.weapon, owned: this.owned, ammo: this.ammo }, life: this.life.save(), savedAt: Date.now()
     };
     return Save.put('slot1', data);
   }
@@ -184,6 +187,7 @@ class Game {
   }
 
   switchWeapon(w) {
+    if (this.life && this.life.menuOpen) return;
     if (!this.owned[w]) { this.hud.showToast('You do not have the ' + this.weapons[w].name + ' yet.'); return; }
     if (this.weapon === w) return;
     this.weapon = w;
@@ -296,6 +300,13 @@ class Game {
       if (this.input.pressed('Digit3')) this.switchWeapon('pistol');
       if (this.debugEl && this.input.pressed('KeyG')) this.debugWanted();
       if (this.debugEl && this.input.pressed('KeyJ')) { this.owned.lathi = true; this.owned.pistol = true; this.ammo += 24; this.hud.setWeapon(this.weapon, this.ammo, this.weapons); this.hud.showToast('[dev] weapons granted'); }
+      if (this.debugEl && this.input.pressed('KeyL')) { this.hud.money += 10000; this.hud.showToast('[dev] +Rs.10,000'); }
+      if (this.debugEl && this.input.pressed('KeyK') && this.life) {
+        const order = ['store', 'showroom', 'garage', 'flat', 'petrol'];
+        this._kI = ((this._kI ?? -1) + 1) % order.length;
+        const p = this.life.pois[order[this._kI]];
+        if (p) { this.player.pos.set(p.x + 2.2, 0, p.z + 2.2); this.hud.showToast('[dev] near ' + order[this._kI]); }
+      }
       if (this.debugEl && this.input.pressed('KeyT') && !this.player.inVehicle) {
         // dev-only: teleport 1.5 m in front of the nearest living pedestrian
         let bd = 1e9, bp = null;
@@ -317,7 +328,7 @@ class Game {
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
       if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
-      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); this.tryChai(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
+      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai()) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
       // combat timers + death check
       this.punchCd = Math.max(0, this.punchCd - dt);
       if (this.debugEl) {
@@ -338,6 +349,8 @@ class Game {
       // world + systems
       this.world.update(dt);
       const dn = this.daynight.update(dt);
+      if (this._prevDayT !== undefined && this.daynight.t < this._prevDayT - 0.5) this.life.onNewDay();
+      this._prevDayT = this.daynight.t;
       const veh = this.player.inVehicle;
       if (veh) {
         veh.update(dt, this.input, this.world);
@@ -351,6 +364,7 @@ class Game {
       this.traffic.update(dt, this.player, veh);
       this.missions.update(dt, this.player, veh);
       this.updatePickups(dt);
+      this.life.update(dt);
       // chai heal + mission marker on the hud map
       this.hud.setTarget(this.missions.targetPos || null);
       this.hud.health = this.player.health;
@@ -378,14 +392,16 @@ class Game {
 
   tryChai() {
     const chai = this.world.LANDMARKS.chai;
-    if (this.player.inVehicle) return;
+    if (this.player.inVehicle) return false;
     if (Math.hypot(this.player.pos.x - chai.x, this.player.pos.z - chai.z) < 3) {
       if (this.hud.money >= CONFIG.money.chaiHeal) {
         this.hud.money -= CONFIG.money.chaiHeal;
         this.player.health = this.player.maxHealth;
         this.hud.showToast('Cut chai. Full health, warm hands. -Rs.' + CONFIG.money.chaiHeal);
       } else this.hud.showToast('Not enough money for chai.');
+      return true;
     }
+    return false;
   }
 }
 
@@ -402,6 +418,7 @@ setInterval(() => {
       if (d < vd) { vd = d; veh = v; }
     }
     if (chaiNear) game.hud.prompt('Press E - Cut chai (Rs.' + CONFIG.money.chaiHeal + ')');
+    else if (game.life && game.life.prompt()) game.hud.prompt(game.life.prompt());
     else if (veh) game.hud.prompt('Press F to enter the ' + VEHICLE_TYPES[veh.type].name.toLowerCase());
     else game.hud.prompt('');
   } else if (game.hud) game.hud.prompt('');
