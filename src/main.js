@@ -7,10 +7,10 @@ import { Save } from './core/save.js';
 import { World } from './world.js?v=0.3.7';
 import { Player } from './player.js';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js';
-import { Traffic } from './traffic.js?v=0.3.7';
+import { Traffic } from './traffic.js?v=0.3.8';
 import { DayNight } from './daynight.js';
 import { Missions } from './missions.js';
-import { HUD } from './hud.js';
+import { HUD } from './hud.js?v=0.3.8';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 
@@ -43,6 +43,16 @@ class Game {
     this.bus.on('arrest', () => this.arrest());
     this.bus.on('damage', amt => this.hurtPlayer(amt));
     this.punchCd = 0; this.dying = false;
+    // weapons: 1 fists, 2 lathi, 3 pistol; pickups scattered near landmarks
+    this.weapon = 'fist';
+    this.owned = { fist: true, lathi: false, pistol: false };
+    this.ammo = 0;
+    this.weapons = {
+      fist: { name: 'Fists', range: 1.9, dmg: 18, cd: 0.45, stars: 1 },
+      lathi: { name: 'Lathi', range: 2.7, dmg: 40, cd: 0.6, stars: 1 },
+      pistol: { name: 'Pistol', range: 55, dmg: 60, cd: 0.5, stars: 2 }
+    };
+    this.pickups = [];
     // ?debug=1 shows a tiny dev readout (position, heading, nearest pedestrian)
     this.debugEl = null;
     if (new URLSearchParams(location.search).has('debug')) {
@@ -101,6 +111,7 @@ class Game {
           this.vehicles.push(v);
         }
         this.traffic.spawnTraffic(CONFIG.trafficCounts[this.settings?.traffic || 'normal']);
+        this.spawnPickups();
       }
       if (save) {
         this.player.pos.set(save.px, 0, save.pz);
@@ -110,9 +121,15 @@ class Game {
         this.hud.money = save.money ?? CONFIG.money.start;
         this.traffic.wanted = save.wanted || 0;
         this.missions.load(save.missions);
+        if (save.weapons) {
+          this.weapon = save.weapons.weapon || 'fist';
+          this.owned = Object.assign(this.owned, save.weapons.owned || {});
+          this.ammo = save.weapons.ammo || 0;
+        }
       } else {
         this.hud.money = CONFIG.money.start;
       }
+      this.hud.setWeapon(this.weapon, this.ammo, this.weapons);
       this.bus.emit('objective', 'Free roam: explore Bhayander (M for map, F to enter vehicles)');
       this.state = 'playing'; this.ui.hideAll();
       $('hud').classList.remove('hidden');
@@ -128,7 +145,7 @@ class Game {
     const data = {
       px: this.player.pos.x, pz: this.player.pos.z, health: this.player.health,
       money: this.hud.money, time: this.daynight.t, wanted: this.traffic.wanted,
-      missions: this.missions.save(), savedAt: Date.now()
+      missions: this.missions.save(), weapons: { weapon: this.weapon, owned: this.owned, ammo: this.ammo }, savedAt: Date.now()
     };
     return Save.put('slot1', data);
   }
@@ -149,11 +166,69 @@ class Game {
 
   setWaypoint(x, z) { this.missions.waypoint = { x, z }; this.hud.showToast('Waypoint set'); }
 
-  punch() {
+  attack() {
+    const w = this.weapons[this.weapon];
     if (this.punchCd > 0 || this.dying) return;
-    this.punchCd = CONFIG.combat.punchCooldown;
-    const hit = this.traffic.punchNear(this.player);
-    if (hit) { this.bus.emit('crash'); this.bus.emit('crime', { stars: 1, why: 'assault' }); }
+    this.punchCd = w.cd;
+    if (this.weapon === 'pistol') {
+      if (this.ammo <= 0) { this.hud.showToast('Pistol is empty. Find ammo crates.'); return; }
+      this.ammo--;
+      const hit = this.traffic.shootNear(this.player, w.range);
+      this.audio.blip(180);
+      if (hit) this.bus.emit('crime', { stars: w.stars, why: 'shooting' });
+      this.hud.setWeapon(this.weapon, this.ammo, this.weapons);
+      return;
+    }
+    const hit = this.traffic.hitNear(this.player, w.range, w.dmg);
+    if (hit) { this.bus.emit('crash'); this.bus.emit('crime', { stars: w.stars, why: 'assault' }); }
+  }
+
+  switchWeapon(w) {
+    if (!this.owned[w]) { this.hud.showToast('You do not have the ' + this.weapons[w].name + ' yet.'); return; }
+    if (this.weapon === w) return;
+    this.weapon = w;
+    this.hud.showToast(w === 'fist' ? 'Bare fists. 1 / 2 / 3 to switch weapons.' :
+      this.weapons[w].name + ' equipped' + (w === 'pistol' ? ' - ' + this.ammo + ' rounds' : ''));
+    this.hud.setWeapon(this.weapon, this.ammo, this.weapons);
+    this.audio.blip(720);
+  }
+
+  debugWanted() {
+    // dev-only: raise the wanted level without committing crimes
+    this.traffic.raiseWanted(1);
+  }
+
+  spawnPickups() {
+    const mk = (type, x, z) => {
+      const colors = { lathi: 0x8b5a2b, pistol: 0x333944, ammo: 0x3fae5a };
+      const geo = type === 'lathi' ? new THREE.CylinderGeometry(0.07, 0.07, 1.1, 6) : new THREE.BoxGeometry(0.45, 0.3, 0.3);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colors[type] }));
+      mesh.position.set(x, 0.7, z); this.scene.add(mesh);
+      this.pickups.push({ type, mesh, x, z, taken: false });
+    };
+    const st = this.world.station || CONFIG.spawn;
+    mk('lathi', st.x + 8, st.z + 4);
+    const mkt = this.world.LANDMARKS.market;
+    if (mkt) {
+      mk('pistol', mkt.x + 6, mkt.z + 3);
+      mk('ammo', mkt.x + 8, mkt.z + 3);
+      mk('ammo', mkt.x + 10, mkt.z + 5);
+    } else { mk('pistol', st.x - 14, st.z + 10); mk('ammo', st.x - 16, st.z + 10); }
+  }
+
+  updatePickups(dt) {
+    for (const p of this.pickups) {
+      if (p.taken) continue;
+      p.mesh.rotation.y += dt * 2;
+      if (Math.hypot(p.x - this.player.pos.x, p.z - this.player.pos.z) < 1.6) {
+        p.taken = true; p.mesh.visible = false;
+        this.audio.blip(880);
+        if (p.type === 'lathi') { this.owned.lathi = true; this.hud.showToast('Lathi picked up. Press 2 to equip.'); }
+        else if (p.type === 'pistol') { this.owned.pistol = true; this.hud.showToast('Pistol picked up. Press 3 to equip - and expect trouble.'); }
+        else { this.ammo += 12; this.hud.showToast('+12 rounds.'); }
+        this.hud.setWeapon(this.weapon, this.ammo, this.weapons);
+      }
+    }
   }
 
   hurtPlayer(amt) {
@@ -215,7 +290,12 @@ class Game {
     if (this.state === 'playing' && this.world) {
       // global keys
       if (this.input.pressed('KeyF')) this.enterExitVehicle();
-      if (this.input.pressed('KeyQ') && !this.player.inVehicle) this.punch();
+      if (this.input.pressed('KeyQ') && !this.player.inVehicle) this.attack();
+      if (this.input.pressed('Digit1')) this.switchWeapon('fist');
+      if (this.input.pressed('Digit2')) this.switchWeapon('lathi');
+      if (this.input.pressed('Digit3')) this.switchWeapon('pistol');
+      if (this.debugEl && this.input.pressed('KeyG')) this.debugWanted();
+      if (this.debugEl && this.input.pressed('KeyJ')) { this.owned.lathi = true; this.owned.pistol = true; this.ammo += 24; this.hud.setWeapon(this.weapon, this.ammo, this.weapons); this.hud.showToast('[dev] weapons granted'); }
       if (this.debugEl && this.input.pressed('KeyT') && !this.player.inVehicle) {
         // dev-only: teleport 1.5 m in front of the nearest living pedestrian
         let bd = 1e9, bp = null;
@@ -250,7 +330,8 @@ class Game {
           if (nd < 0 || d < nd) { nd = d; np = px + ',' + pz; }
         }
         this.debugEl.textContent = 'pos ' + this.player.pos.x.toFixed(1) + ',' + this.player.pos.z.toFixed(1) +
-          ' hdg ' + this.player.heading.toFixed(2) + ' ped ' + (nd < 0 ? 'none' : nd.toFixed(1) + 'm @' + np);
+          ' hdg ' + this.player.heading.toFixed(2) + ' want ' + this.traffic.wanted + ' ammo ' + this.ammo +
+          ' ped ' + (nd < 0 ? 'none' : nd.toFixed(1) + 'm @' + np);
       }
       this.player.tickRecovery(dt);
       if (this.player.health <= 0 && !this.dying) this.wasted();
@@ -269,6 +350,7 @@ class Game {
       }
       this.traffic.update(dt, this.player, veh);
       this.missions.update(dt, this.player, veh);
+      this.updatePickups(dt);
       // chai heal + mission marker on the hud map
       this.hud.setTarget(this.missions.targetPos || null);
       this.hud.health = this.player.health;

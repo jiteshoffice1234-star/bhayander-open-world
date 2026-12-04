@@ -10,7 +10,7 @@ export class HUD {
       money: document.getElementById('hud-money'), stars: document.getElementById('hud-stars'),
       health: document.getElementById('hud-health-fill'), objective: document.getElementById('hud-objective'),
       prompt: document.getElementById('hud-prompt'), speed: document.getElementById('hud-speed'),
-      toast: document.getElementById('hud-toast'),
+      toast: document.getElementById('hud-toast'), weapon: document.getElementById('hud-weapon'),
       mini: document.getElementById('minimap'), big: document.getElementById('bigmap')
     };
     this.bus.on('money', amt => { this.money += amt; this.bus.emit('money-changed', this.money); });
@@ -23,6 +23,7 @@ export class HUD {
     clearTimeout(this._tt); this._tt = setTimeout(() => this.el.toast.style.opacity = 0, ms);
   }
   prompt(text) { this.el.prompt.textContent = text || ''; }
+  setWeapon(key, ammo, weapons) { this._wpn = key; this._ammo = ammo; this._wpnName = weapons[key].name; }
   bigMsg(title, sub) {
     let el = document.getElementById('hud-big');
     if (!el) {
@@ -39,6 +40,7 @@ export class HUD {
     this.el.stars.textContent = '★'.repeat(this.wanted) + '☆'.repeat(5 - this.wanted);
     this.el.health.style.width = this.health + '%';
     this.el.speed.textContent = vehicle ? Math.round(Math.abs(vehicle.speed) * 3.6) + ' km/h' : '';
+    if (this.el.weapon) this.el.weapon.textContent = this._wpnName ? (this._wpnName + (this._wpn === 'pistol' ? ' x' + this._ammo : '')) : '';
     this.drawMinimap(player, vehicle);
   }
   drawMinimap(player, vehicle) {
