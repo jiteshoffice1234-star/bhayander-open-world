@@ -39,3 +39,10 @@ Environment: live GitHub Pages build in a real browser session (1280x800).
 
 Notes: the map is real OSM geometry (12.9 x 11.1 km, 2,628 road ways, 47 rail ways);
 buildings and landmark buildings remain procedural approximations near their real locations.
+
+## 2026-12-04 - Phase 3 combat/wanted live verification (v0.3.6, ?v=14&debug=1)
+- Ped anchoring fix: peds now spawn on paths within ~90m of the real station spawn (was 190-342m).
+- Debug T key teleports next to the nearest ped; teleport + punch in one keystroke burst verified the hit (separate presses missed because round-trip latency let the ped walk out of the 1.9m range).
+- Punch knocked a ped down and raised one wanted star per assault: 1, 2, 3 stars observed on the HUD.
+- Police cars converged on the player at 2-3 stars; contact triggered BUSTED: Rs.250 fine (money 2500 -> 2250), stars cleared, respawn at the police station landmark.
+- Wanted decays 30s after the last crime (config), police contact 12 dps, punch range 1.9m, cooldown 0.45s.
