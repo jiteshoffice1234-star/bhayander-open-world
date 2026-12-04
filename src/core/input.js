@@ -8,7 +8,12 @@ export class Input {
       if (!this.keys.has(e.code)) this.once.add(e.code);
       this.keys.add(e.code);
     });
-    window.addEventListener('keyup', e => this.keys.delete(e.code));
+    // Hold grace: a very short key press (tap, or a dropped-keyup frame on a
+    // lagging machine) still counts as held for a few frames of movement.
+    window.addEventListener('keyup', e => {
+      if (!this.keys.has(e.code)) return;
+      setTimeout(() => this.keys.delete(e.code), 90);
+    });
     window.addEventListener('blur', () => this.keys.clear());
     document.addEventListener('mousemove', e => { if (document.pointerLockElement) { this.mouse.dx += e.movementX; this.mouse.dy += e.movementY; } });
     document.addEventListener('mousedown', () => { this.mouse.down = true; if (this.wantLock && !document.pointerLockElement) document.body.requestPointerLock?.(); });
