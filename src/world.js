@@ -312,6 +312,24 @@ export class World {
       }
       this.pedPaths.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z });
     }
+    // a busy stretch right by the player spawn: window the nearest road so
+    // peds cross the opening area instead of hiding far along the network
+    if (this.edges.length) {
+      let bestE = null, bestD = 1e9, bestI = 0;
+      for (const e of this.edges) {
+        for (let i = 0; i < e.pts.length; i++) {
+          const d = Math.hypot(e.pts[i].x - sp.x, e.pts[i].z - sp.z);
+          if (d < bestD) { bestD = d; bestE = e; bestI = i; }
+        }
+      }
+      const c = bestE.pts[bestI];
+      const win = bestE.pts.filter(p => Math.hypot(p.x - c.x, p.z - c.z) < 24);
+      if (win.length >= 2) {
+        const a = win[0], b = win[win.length - 1];
+        this.pedPaths.unshift({ x1: b.x, z1: b.z, x2: a.x, z2: a.z });
+        this.pedPaths.unshift({ x1: a.x, z1: a.z, x2: b.x, z2: b.z });
+      }
+    }
   }
 
   buildMinimapData(roads) {

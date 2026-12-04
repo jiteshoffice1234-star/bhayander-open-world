@@ -36,7 +36,8 @@ export class Traffic {
       Math.hypot((p.x1 + p.x2) / 2 - sp.x, (p.z1 + p.z2) / 2 - sp.z) < 150);
     for (let p = 0; p < CONFIG.pedCount; p++) {
       // the first batch lives right around the spawn so the opening streets bustle
-      const path = (p < 18 && nearPaths.length) ? nearPaths[p % nearPaths.length] :
+      const path = (p < 6 && nearPaths.length) ? nearPaths[p % Math.min(2, nearPaths.length)] :
+        (p < 18 && nearPaths.length) ? nearPaths[p % nearPaths.length] :
         this.world.pedPaths[Math.floor(Math.random() * Math.max(1, this.world.pedPaths.length))] ||
         { x1: 0, z1: 0, x2: 10, z2: 0 };
       this.peds.push({ path, t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, speed: 0.9 + Math.random() * 0.8, alive: true, downT: 0 });
