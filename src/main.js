@@ -43,6 +43,13 @@ class Game {
     this.bus.on('arrest', () => this.arrest());
     this.bus.on('damage', amt => this.hurtPlayer(amt));
     this.punchCd = 0; this.dying = false;
+    // ?debug=1 shows a tiny dev readout (position, heading, nearest pedestrian)
+    this.debugEl = null;
+    if (new URLSearchParams(location.search).has('debug')) {
+      this.debugEl = document.createElement('div');
+      this.debugEl.style.cssText = 'position:fixed;bottom:8px;right:8px;color:#7f7;font:12px monospace;background:rgba(0,0,0,.6);padding:4px 8px;z-index:30;white-space:pre;';
+      document.body.appendChild(this.debugEl);
+    }
     this.renderer.setAnimationLoop(() => this.tick());
   }
 
@@ -215,6 +222,18 @@ class Game {
       if (this.input.pressed('KeyE')) { this.bus.emit('interact'); this.tryChai(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
       // combat timers + death check
       this.punchCd = Math.max(0, this.punchCd - dt);
+      if (this.debugEl) {
+        let nd = -1, np = null;
+        for (const ped of this.traffic.peds) {
+          if (!ped.alive) continue;
+          const px = ped.path.x1 + (ped.path.x2 - ped.path.x1) * ped.t;
+          const pz = ped.path.z1 + (ped.path.z2 - ped.path.z1) * ped.t;
+          const d = Math.hypot(px - this.player.pos.x, pz - this.player.pos.z);
+          if (nd < 0 || d < nd) { nd = d; np = px + ',' + pz; }
+        }
+        this.debugEl.textContent = 'pos ' + this.player.pos.x.toFixed(1) + ',' + this.player.pos.z.toFixed(1) +
+          ' hdg ' + this.player.heading.toFixed(2) + ' ped ' + (nd < 0 ? 'none' : nd.toFixed(1) + 'm @' + np);
+      }
       this.player.tickRecovery(dt);
       if (this.player.health <= 0 && !this.dying) this.wasted();
       // world + systems
