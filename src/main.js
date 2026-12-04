@@ -1,6 +1,6 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.3.7';
+import { CONFIG } from './config.js';
 import { Input } from './core/input.js';
 import { Bus } from './core/bus.js';
 import { Save } from './core/save.js';
