@@ -291,7 +291,9 @@ export class World {
     // player spawn and market so combat and street life start within reach
     const all = this.edges.filter(e => e.width >= 9);
     const st = this.osm ? this.osm.station : { x: 0, z: 0 };
-    const sp = CONFIG.spawn;
+    // main.js relocates CONFIG.spawn to the station AFTER the world builds,
+    // so anchor spawn-district walks to the real station instead
+    const sp = this.osm ? this.osm.station : CONFIG.spawn;
     const mid = e => e.pts[Math.floor(e.pts.length / 2)];
     const nearSt = all.filter(e => Math.hypot(mid(e).x - st.x, mid(e).z - st.z) < 700);
     // the spawn district has only narrow roads, so spawn walks use every road there
