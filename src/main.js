@@ -212,7 +212,7 @@ class Game {
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
       if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
-      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); this.tryChai(); if (veh) this.missions.tryDelivery(veh); }
+      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); this.tryChai(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
       // combat timers + death check
       this.punchCd = Math.max(0, this.punchCd - dt);
       this.player.tickRecovery(dt);
