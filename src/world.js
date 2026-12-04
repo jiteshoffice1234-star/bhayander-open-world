@@ -323,12 +323,16 @@ export class World {
         }
       }
       const c = bestE.pts[bestI];
-      const win = bestE.pts.filter(p => Math.hypot(p.x - c.x, p.z - c.z) < 24);
-      if (win.length >= 2) {
-        const a = win[0], b = win[win.length - 1];
-        this.pedPaths.unshift({ x1: b.x, z1: b.z, x2: a.x, z2: a.z });
-        this.pedPaths.unshift({ x1: a.x, z1: a.z, x2: b.x, z2: b.z });
-      }
+      // road sample points can be tens of metres apart, so build the walk from
+      // the lane direction at the nearest point rather than nearby samples
+      const pPrev = bestE.pts[Math.max(0, bestI - 1)], pNext = bestE.pts[Math.min(bestE.pts.length - 1, bestI + 1)];
+      let dx = pNext.x - pPrev.x, dz = pNext.z - pPrev.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      dx /= dl; dz /= dl;
+      const L = 24;
+      const a = { x: c.x - dx * L, z: c.z - dz * L }, b = { x: c.x + dx * L, z: c.z + dz * L };
+      this.pedPaths.unshift({ x1: b.x, z1: b.z, x2: a.x, z2: a.z });
+      this.pedPaths.unshift({ x1: a.x, z1: a.z, x2: b.x, z2: b.z });
     }
   }
 
