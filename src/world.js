@@ -287,17 +287,28 @@ export class World {
 
   buildPedPaths() {
     // footpath walks: mostly around the station so streets feel alive at spawn,
-    // a few spread wider for exploring
+    // a few spread wider for exploring, plus short walks right around the
+    // player spawn and market so combat and street life start within reach
     const all = this.edges.filter(e => e.width >= 9);
     const st = this.osm ? this.osm.station : { x: 0, z: 0 };
-    const near = all.filter(e => {
-      const m = e.pts[Math.floor(e.pts.length / 2)];
-      return Math.hypot(m.x - st.x, m.z - st.z) < 700;
-    });
-    const cands = (near.length >= 25 ? near : all).concat(all);
+    const sp = CONFIG.spawn;
+    const mid = e => e.pts[Math.floor(e.pts.length / 2)];
+    const nearSt = all.filter(e => Math.hypot(mid(e).x - st.x, mid(e).z - st.z) < 700);
+    const nearSp = all.filter(e => Math.hypot(mid(e).x - sp.x, mid(e).z - sp.z) < 300);
+    const cands = nearSp.concat(nearSp, nearSt.length >= 25 ? nearSt : all, all);
+    const used = new Set();
     for (let i = 0; i < 90 && cands.length; i++) {
       const e = cands[Math.floor(Math.random() * cands.length)];
-      const a = e.pts[0], b = e.pts[e.pts.length - 1];
+      const key = e.pts[0].x + ',' + e.pts[0].z;
+      if (used.has(key)) continue;
+      used.add(key);
+      let a = e.pts[0], b = e.pts[e.pts.length - 1];
+      if (nearSp.includes(e)) {
+        // clip spawn-area walks to ~70 m so peds linger where the player starts
+        const m = mid(e);
+        const clip = e.pts.filter(p => Math.hypot(p.x - m.x, p.z - m.z) < 35);
+        if (clip.length >= 2) { a = clip[0]; b = clip[clip.length - 1]; }
+      }
       this.pedPaths.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z });
     }
   }

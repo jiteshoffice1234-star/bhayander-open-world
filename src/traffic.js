@@ -31,9 +31,14 @@ export class Traffic {
     const inst = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), CONFIG.pedCount);
     inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CONFIG.pedCount * 3), 3);
     const col = new THREE.Color();
+    const sp = CONFIG.spawn;
+    const nearPaths = this.world.pedPaths.filter(p =>
+      Math.hypot((p.x1 + p.x2) / 2 - sp.x, (p.z1 + p.z2) / 2 - sp.z) < 150);
     for (let p = 0; p < CONFIG.pedCount; p++) {
-      const path = this.world.pedPaths[Math.floor(Math.random() * Math.max(1, this.world.pedPaths.length))] ||
-                   { x1: 0, z1: 0, x2: 10, z2: 0 };
+      // the first batch lives right around the spawn so the opening streets bustle
+      const path = (p < 18 && nearPaths.length) ? nearPaths[p % nearPaths.length] :
+        this.world.pedPaths[Math.floor(Math.random() * Math.max(1, this.world.pedPaths.length))] ||
+        { x1: 0, z1: 0, x2: 10, z2: 0 };
       this.peds.push({ path, t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, speed: 0.9 + Math.random() * 0.8, alive: true, downT: 0 });
       col.setHSL(Math.random(), 0.45, 0.5); inst.setColorAt(p, col);
     }
