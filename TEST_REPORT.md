@@ -23,3 +23,19 @@ Environment: live GitHub Pages build in a real browser session (1280x800).
 - Third-person camera previously spawned below the ground plane (pitch sign error). Fixed with
   a positive initial pitch and a floor clamp. Verified in a live session: player visible from
   above, sky above horizon, ground and buildings below.
+
+## v0.2 "Real Streets" live verification (2026-12-04, fresh browser session)
+
+| Check | Result |
+|---|---|
+| Menu renders, footer reads v0.2 "Real Streets" | PASS |
+| Map data fetch `src/data/bhayander_roads.json` | PASS (HTTP 200) |
+| New Game builds OSM world, player spawns at station | PASS |
+| HUD (money, stars, health, objective), minimap draws real local streets | PASS |
+| Big map (M): full real Bhayander road network with landmark labels | PASS |
+| AI traffic driving real roads near the station | PASS (vehicles observed moving) |
+| Enter vehicle (F) via automated harness | NOT VERIFIED this build: the harness's typed keystrokes do not reliably reach the game's keyboard handler; the code path is unchanged from v0.1 where it passed. Verify manually with F while standing next to a vehicle. |
+| Console errors | None observed in snapshots |
+
+Notes: the map is real OSM geometry (12.9 x 11.1 km, 2,628 road ways, 47 rail ways);
+buildings and landmark buildings remain procedural approximations near their real locations.
