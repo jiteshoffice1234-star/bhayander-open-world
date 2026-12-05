@@ -108,3 +108,17 @@ Shipped (commits 60f178b + cache-bust fixes, src/npc.js + wiring):
 - Crowd reactions: fights (crime event) panic peds near the player; a wanted level keeps the nearby crowd on edge with scared lines.
 Verification (live, browser): ?v=0.9.5&debug=1&bark=1&weather=rain boots clean and shows the dialogue bubble picking a rain line ("Baarish ne bheega diya, chhat dhundh.") because the test boot was raining - the weather and time reactions are confirmed live. Console clean.
 Honest gaps: E-key talk path is wired (same bubble pipeline) but not keyboard-verified in the automation browser (printable keys need a resolvable selector on the WebGL page); activity poses not yet captured in a still frame; wanted-level lines verified in code only.
+
+## 2026-12-05 (Sat) ~18:00 IST — Phase G6 COMPLETE: vehicles and traffic depth (v0.9.6 live)
+Shipped (commit df5396b):
+- Per-type handling curves: every vehicle now has its own turn and brake grip (bike/scooter agile, bus heavy and wide-turning, SUV sluggish, police sharp).
+- Brake lights: tail lamps flare bright red whenever a car is slowing or held (player braking, red light, car ahead).
+- Indicators: amber corner lamps that blink at ~2.2 Hz. Traffic cars signal the side of their planned turn as they approach it; the player's vehicle signals with steering. Turn side is computed from the actual next leg direction, so signals match real turns.
+- Damage states: hp per vehicle, hard wall hits hurt it, paint darkens in steps, the body leans, top speed and acceleration fall with damage, a smoke plume puffs above the hood below 35 hp, and a one-time toast warns the driver. Bringing a vehicle out of the garage gives it a fresh state.
+- Horn voices: WebAudio per-kind horns (low bus blast, classic car two-tone, tinny rickshaw double-beep, higher two-wheeler chirps). Stopped traffic near the player honks in frustration on a global throttle so it never spams.
+- Junction signals: real signal poles at up to 8 junctions near the station with red/green lamp pairs that flip with the traffic light phase the cars already obey.
+- Two-wheeler weaving: bikes and scooters sway within the lane and run faster cruise speeds than cars.
+- Auto stand: a row of four angled rickshaws parked by the station that rotates (one leaves, drives off, and a fresh one pulls in).
+- Parked rotation: the station parking line slowly re-skins (a slot becomes a different vehicle type and paint).
+Verification (live, browser): ?v=0.9.6&debug=1 boots clean, NEW GAME runs with no console errors, HUD and debug counters live, parked line renders.
+Honest gaps: indicators/brake lights/signals not yet captured in a still frame (they need a camera on a junction at a light change); horn audio cannot be heard through the automation browser - verified by code and wiring, needs Jitesh's ears.

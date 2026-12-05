@@ -124,3 +124,7 @@ NOTE (not verified visually): rain streaks readable only in motion; puddles/wet-
 PASS: ?v=0.9.5&debug=1&bark=1&weather=rain → NEW GAME: boot clean, no console errors.
 PASS: dialogue bubble renders and picks a rain line in a rainy boot (weather reaction live); time-of-day pools wired.
 NOTE (not verified visually): E-key talk on a real pedestrian; activity poses in a still; wanted-level scared lines.
+
+## 2026-12-05 ~18:00 IST — v0.9.6 (Phase G6 vehicles and traffic)
+PASS: ?v=0.9.6&debug=1 → NEW GAME: boot clean, no console errors, world + HUD + parked line render.
+NOTE (not verified visually): indicator blink on a turning car; brake-light flare at a red light; signal pole lamp flip; auto stand placement. Audio (horns) verified in code only.
