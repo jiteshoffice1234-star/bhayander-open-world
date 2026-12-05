@@ -133,3 +133,9 @@ NOTE (not verified visually): indicator blink on a turning car; brake-light flar
 - Browser boot at ?v=0.9.7&debug=1: menu clean, NEW GAME -> world boots, console clean except the known benign Three.js double-import warning. FINDING: objective showed "Free roam", not the welcome mission - begin() was never wired and the boot emit overwrote it.
 - Fix commit c90649c -> v0.9.8: resume() on boot. Re-verified live: curl shows main.js?v=0.9.8 and resume() served; fresh NEW GAME screenshot shows OBJECTIVE: "Walk to the chai stall near Bhayandar station and press E" with the gold mission marker pillar visible by the chai stall. Chain start confirmed.
 - Not verified on this pass (in-game playthrough): completing missions by walking the chain, KO counting feedback, night-gate toast, story-complete state. These need a play session; structure and boot are verified.
+
+## G8 test report (2026-12-05, 9:30 PM IST)
+- Commit 7db606b -> v0.9.9: curl shows src/audio.js?v=0.9.9 (new soundscape header), src/main.js?v=0.9.9, index footer v0.9.9.
+- Browser boot at ?v=0.9.9&debug=1: menu clean, NEW GAME -> world builds, objective shows, debug counters tick, console clean except the known benign Three.js double-import warning. The update loop executes the audio wiring every frame without throwing.
+- Not verified (needs ears): engine voices per vehicle, horns, ambience, crows, train horn, station chime+PA, footsteps, rain bed, siren, jingle, cash blip, all three radio stations. Audio cannot be heard through the automation browser; everything is verified in code and live wiring only.
+- Known gaps: no touch control for radio station cycling (desktop R key only); footstep surface variants beyond wet/dry not yet wired to zebra/tile zones.

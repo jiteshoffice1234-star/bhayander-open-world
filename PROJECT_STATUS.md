@@ -128,3 +128,14 @@ Honest gaps: indicators/brake lights/signals not yet captured in a still frame (
 - Mission counter in the pass toast (3/10 style); story-complete state with its own objective and toast after the finale.
 - Bug found and fixed while verifying: nothing ever called missions.begin(), and the boot path emitted a "Free roam" objective that overwrote the chain, so story missions never started. Added Missions.resume() called on every boot: fresh games start at Welcome to Bhayander, continued games restore the mission matching the saved storyIndex, completed games get the free-roam objective. (commit c90649c, v0.9.8)
 - Menu footer version string corrected to v0.9.8.
+
+## 2026-12-05, 9:30 PM IST - Phase G8 audio (v0.9.8 -> v0.9.9)
+- Full WebAudio soundscape, still zero external files. Engine now has per-vehicle voices: bus drones low, two-wheelers buzz higher, the auto-rickshaw putt-putts with an amplitude wobble; volume and pitch track speed.
+- City ambience bed: a low distant-traffic hum, crows in the morning (5-10) and evening (16:30-19:30) hours, a distant western-railway two-tone horn every couple of minutes, and near the station a two-ding chime followed by a synthesised garbled PA announcement every 40-85 seconds.
+- Footsteps: noise-burst steps at a cadence tied to walk vs sprint, with a wet-splash variant when the rain weight is above 0.35.
+- Rain sound: a looped filtered-noise rain bed whose level follows the weather system's rain weight.
+- Police siren: a wailing two-layer siren that runs while any wanted level is active, stops when it clears.
+- Mission jingle: an ascending four-note pass jingle on MISSION PASSED toasts, a longer fanfare on STORY COMPLETE. Cash blip on every positive money event.
+- Procedural radio: three original stations (Bhayander FM mellow, City Beats upbeat with hats, Coastal Radio slow pads), chord/bass/arp/hat patterns scheduled with lookahead; auto-starts on entering a vehicle, R cycles through stations and off, stops on exit.
+- Verification (live, browser): ?v=0.9.9&debug=1 boots clean, NEW GAME runs the world with no console errors beyond the known benign Three.js double-import warning; debug counters tick so the audio wiring runs each frame.
+Honest gaps: audio cannot be heard through the automation browser - all sounds are verified by code and wiring, not by ear; needs Jitesh's ears. Radio station switching has no touch button yet (desktop R key only). Surface footsteps currently vary only by rain (wet vs dry), not by zebra/tile zones.
