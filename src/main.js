@@ -1,20 +1,21 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.3';
-import { Input, IS_TOUCH } from './core/input.js?v=0.9.3';
-import { TouchControls } from './touch.js?v=0.9.3';
-import { Bus } from './core/bus.js?v=0.9.3';
-import { Save } from './core/save.js?v=0.9.3';
-import { World } from './world.js?v=0.9.3';
-import { Player } from './player.js?v=0.9.3';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.3';
-import { LifeSystems } from './life.js?v=0.9.3';
-import { Traffic } from './traffic.js?v=0.9.3';
-import { DayNight } from './daynight.js?v=0.9.3';
-import { Missions } from './missions.js?v=0.9.3';
-import { HUD } from './hud.js?v=0.9.3';
-import { UI } from './ui.js?v=0.9.3';
-import { Audio } from './audio.js?v=0.9.3';
+import { CONFIG } from './config.js?v=0.9.4';
+import { Input, IS_TOUCH } from './core/input.js?v=0.9.4';
+import { TouchControls } from './touch.js?v=0.9.4';
+import { Bus } from './core/bus.js?v=0.9.4';
+import { Save } from './core/save.js?v=0.9.4';
+import { World } from './world.js?v=0.9.4';
+import { Player } from './player.js?v=0.9.4';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.4';
+import { LifeSystems } from './life.js?v=0.9.4';
+import { Traffic } from './traffic.js?v=0.9.4';
+import { DayNight } from './daynight.js?v=0.9.4';
+import { Weather } from './weather.js?v=0.9.4';
+import { Missions } from './missions.js?v=0.9.4';
+import { HUD } from './hud.js?v=0.9.4';
+import { UI } from './ui.js?v=0.9.4';
+import { Audio } from './audio.js?v=0.9.4';
 
 const $ = id => document.getElementById(id);
 
@@ -113,6 +114,7 @@ class Game {
         this.hud.world = this.world;
         this.daynight = new DayNight(this.scene, this.sun, this.hemi, this.camera);
         if (new URLSearchParams(location.search).get('night') === '1') this.daynight.t = 0.88; // [dev] force night for lighting checks
+        this.weather = new Weather(this.scene, this.world); // Phase G4
         this.missions = new Missions(this.scene, this.world, this.bus, this.audio);
         this.missions.game = this;
         this.traffic = new Traffic(this.scene, this.world, this.bus);
@@ -377,6 +379,9 @@ class Game {
       const dn = this.daynight.update(dt);
       this.world.setNight?.(dn.night);
       this.traffic.setNight?.(dn.night);
+      this.weather?.update(dt, this.daynight, this.camera);
+      this.traffic.slowScale = 1 - 0.45 * (this.weather?.rainF || 0);
+      this.traffic.setRain?.(this.weather?.rainF || 0);
       if (this._prevDayT !== undefined && this.daynight.t < this._prevDayT - 0.5) this.life.onNewDay();
       this._prevDayT = this.daynight.t;
       if (this.player) { // the shadow frustum tracks the player

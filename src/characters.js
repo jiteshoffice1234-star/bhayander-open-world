@@ -101,9 +101,20 @@ export function makeHuman(opts = {}) {
     skirt.position.y = 0.44; group.add(skirt);
     for (const sx of [-1, 1]) { const shoe = new THREE.Mesh(geo(0.16, 0.09, 0.28), mat('#1a1c20')); shoe.position.set(sx * 0.12, 0.05, 0.03); group.add(shoe); }
   } else { legL = mkLeg(-1); legR = mkLeg(1); }
+  // Phase G4: every third human carries an umbrella, shown only in the rain
+  let umbrella = null;
+  if ((makeHuman.count = (makeHuman.count || 0) + 1) % 3 === 0) {
+    umbrella = new THREE.Group();
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 8), new THREE.MeshLambertMaterial({ color: 0x25333f }));
+    canopy.position.y = 2.18; umbrella.add(canopy);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 5), new THREE.MeshLambertMaterial({ color: 0x24242a }));
+    stick.position.y = 1.88; umbrella.add(stick);
+    umbrella.visible = false;
+    group.add(umbrella);
+  }
   // Phase G3: every human (player and NPCs) casts and receives sun shadows
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { group, parts: { armL, armR, legL, legR, torso, head } };
+  return { group, parts: { armL, armR, legL, legR, torso, head, umbrella } };
 }
 
 // Walk/run/idle cycle. speed is m/s; returns the vertical bob to add to the group.

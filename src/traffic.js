@@ -1,9 +1,9 @@
 // Living-city AI: traffic driving the real OSM road graph (left-hand traffic),
 // pedestrians on footpaths, a wanted system and police pursuit.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.3';
-import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.9.3';
-import { Vehicle } from './vehicle.js?v=0.9.3';
+import { CONFIG } from './config.js?v=0.9.4';
+import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.9.4';
+import { Vehicle } from './vehicle.js?v=0.9.4';
 
 export class Traffic {
   constructor(scene, world, bus) {
@@ -94,12 +94,19 @@ export class Traffic {
     for (const c of this.rbCars || []) c.setNight?.(n);
   }
 
+  setRain(f) { // umbrellas go up in the rain (Phase G4)
+    for (const ped of this.peds) {
+      const u = ped.h && ped.h.parts && ped.h.parts.umbrella;
+      if (u) u.visible = f > 0.35;
+    }
+  }
+
   update(dt, player, playerVehicle) {
     this.time += dt;
     for (const car of this.cars) {
       const e = car.edge;
       const sToEnd = car.dir > 0 ? e.len - car.s : car.s;
-      let speed = car.cruise;
+      let speed = car.cruise * (this.slowScale ?? 1);
       if (sToEnd < 10 && !this.green(car.axis)) speed = 0;
       const pos = car.pos, f = this.forwardOn(car);
       const ahead = p => { const rel = p.clone().sub(pos); const d = rel.dot(f); return d > 0 && d < 8 && rel.clone().addScaledVector(f, -d).length() < 2.6; };
