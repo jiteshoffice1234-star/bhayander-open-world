@@ -5,7 +5,7 @@
 // the same ground the roads and traffic use. Falls back silently to the
 // procedural skyline when the file is unavailable.
 import * as THREE from 'three';
-import { facadeTex, facadeNightTex, registerFacadeMat } from './world.js?v=0.10.2';
+import { facadeTex, facadeNightTex, registerFacadeMat } from './world.js?v=0.10.3';
 
 const Q = 10;                 // coords are stored x10 (decimetres)
 const CH = 256;               // chunk size in metres, one merged mesh per chunk
