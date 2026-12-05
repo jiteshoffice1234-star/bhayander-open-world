@@ -100,3 +100,16 @@ jitter visible across streets; rooftop AC units and dishes present beside tanks;
 and ground grain reads correctly at street level; loading completes; HUD, prompts,
 minimap and debug counters (lamps 420, trees 700, palms 19, zebra 175, dash 821) all
 normal; no console errors. Colliders unchanged (same AABBs). Saves untouched.
+
+## v0.9.3 Phase G3 lighting (Dec 5, 2026)
+Day (?v=0.9.2&debug=1, new game): shadows fall under the player and parked cars and
+track the sun; station-front wall now carries a 4-shop strip with signboards, so the
+spawn view no longer faces a bare wall; counters unchanged; no console errors.
+Night (?v=0.9.3&debug=1&night=1, new game): boots at 9:12 PM, sky dark with stars,
+facade windows lit on distant buildings, headlight quads bright, chai glow quads and
+point lights wired (desktop), lamp heads warm; debug counters intact; no console
+errors across several snapshots. ?night=1 verified to apply on fresh games after the
+override was relocated out of the save branch (cf12ccf) and main.js got a fresh cache
+key (v=0.9.2b). Lamp light pools (v0.9.3) not yet captured in frame; verify with the
+G4 night pass. Saves: format untouched. Touch profile: shadows OFF, chai PointLights
+OFF, light pools ON (single instanced mesh, negligible cost).

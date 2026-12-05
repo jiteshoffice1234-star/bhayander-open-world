@@ -60,3 +60,30 @@ Updated: 2026-12-05, v0.5.6 (phase 4 complete + graphics pass 1)
 - Live verification (new game, debug): window grids and lit windows visible across
   streetscapes, varied facades, grain on ground/roads, no console errors, counters intact.
 - Next: Phase G2 street detail (cables, shutters, stalls, posters, drain covers, dogs).
+
+## 2026-12-05 - v0.9.3 Phase G3 lighting pass (verified live)
+- Real sun shadows: PCFSoftShadowMap, 2048x2048 sun shadow map sized for the 8 GB
+  laptop (frustum +-85 around the player, sun target follows the player). Static
+  world meshes, vehicles, the player and all pedestrians cast/receive shadows.
+  Defaults ON on desktop, OFF on touch devices (pointer: coarse); toggle stays in
+  settings. Additive glow quads excluded from shadow casting.
+- Night lighting: emissive lit-window textures on facades (setFacadeNight), warm
+  chai-stall glow quads plus real PointLights (0xffb264, range 17) on desktop only,
+  lamp heads turn warm (0xffe2a0), lamp glow cones visible after dark, and v0.9.3
+  adds warm light pools (one instanced additive mesh, all 420 lamps) on the road
+  under each lamp at night - no per-lamp light cost.
+- Dev aids: ?night=1 forces 9:07 PM on fresh games (also fixed a deploy-cache trap:
+  main.js is now fetched under a fresh query string when its content changes under
+  the same version).
+- Fixed a real bug found live: street.js imported a nonexistent input path, which
+  killed NEW GAME (57ba36e).
+- Live verification (day, new game): sun shadows visible under player and parked
+  cars, signboards near spawn ("...& GENERAL", "NEW FASHION TAILORS"), station shop
+  strip counters the bare spawn wall, counters intact (shutters 1504, posters 1502,
+  drains 260, wires 116, dogs 14, stalls 3), no console errors.
+- Live verification (night, ?night=1, new game): 9:12 PM onward, dark sky with
+  stars, lit windows visible on distant buildings, parked cars' headlight quads
+  bright, scene readable, counters and debug normal, no console errors. Lamp light
+  pools are live in the build but not yet seen in a captured frame (spawn view has
+  no lamp in shot) - re-check at the next phase's night pass.
+- Next: Phase G4 weather system per DEVELOPMENT_ROADMAP.md.
