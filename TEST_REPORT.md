@@ -83,4 +83,4 @@ Verdict: phase 3 complete and live. Next: phase 4 life systems.
 
 ## 2026-12-05 - v0.7.0 touch pass
 - Desktop regression: ?v=0.7.0 loads and plays with no console errors; touch UI hidden without ?touch=1.
-- Touch preview (?touch=1): controls render, buttons fire, joystick drags the player, map opens/closes from the MAP button. Results recorded live during verification.
+- Touch preview (?touch=1): controls render, buttons fire, joystick drags the player, Results: controls render in-game, Tap-prompts work, MAP button opens the map; closing via MAP tap was broken (the map screen only listened for real keydowns) - fixed in v0.7.1 by state-aware toggle taps; pause gets the same fix. Joystick/buttons verified in the ?touch=1 desktop preview.

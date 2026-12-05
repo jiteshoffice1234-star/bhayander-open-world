@@ -1,7 +1,7 @@
 // Touch controls for phones/tablets: virtual joystick, action buttons,
 // drag-to-look, and the light performance profile. Desktop play is untouched;
 // add ?touch=1 on a desktop browser to preview the controls with a mouse.
-import { IS_TOUCH } from './core/input.js?v=0.7.0';
+import { IS_TOUCH } from './core/input.js?v=0.7.1';
 
 const STYLE_BTN = (size, pos, big) => 'position:absolute;' + pos + `width:${size}px;height:${size}px;border-radius:50%;` +
   'display:flex;align-items:center;justify-content:center;background:rgba(15,17,24,0.55);' +
@@ -106,6 +106,10 @@ export class TouchControls {
       : STYLE_BTN(a.size, a.pos, a.big);
     b.addEventListener('pointerdown', e => {
       e.preventDefault();
+      // State-aware toggles: the map and pause screens only listen for real
+      // keydowns, so a tap has to close them directly instead of via KeyM/Escape.
+      if (a.code === 'KeyM' && this.game.state === 'map') { this.game.toggleMap(false); return; }
+      if (a.code === 'Escape' && this.game.state === 'paused') { this.game.togglePause(false); return; }
       if (a.hold) {
         this.input.keys.add(a.code);
         const rel = () => this.input.keys.delete(a.code);
