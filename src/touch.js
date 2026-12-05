@@ -1,7 +1,7 @@
 // Touch controls for phones/tablets: virtual joystick, action buttons,
 // drag-to-look, and the light performance profile. Desktop play is untouched;
 // add ?touch=1 on a desktop browser to preview the controls with a mouse.
-import { IS_TOUCH } from './core/input.js?v=0.7.4';
+import { IS_TOUCH } from './core/input.js?v=0.7.5';
 
 const STYLE_BTN = (size, pos, big) => 'position:absolute;' + pos + `width:${size}px;height:${size}px;border-radius:50%;` +
   'display:flex;align-items:center;justify-content:center;background:rgba(15,17,24,0.55);' +
@@ -11,10 +11,10 @@ const STYLE_BTN = (size, pos, big) => 'position:absolute;' + pos + `width:${size
 // Bottom-right action cluster + top-right utility row. Codes map to the same
 // handlers the keyboard uses (input.once for taps, input.keys for holds).
 const ACTIONS = [
-  { label: 'F', code: 'KeyF', size: 66, pos: 'right:24px;bottom:24px;', big: true, title: 'Enter / exit vehicle' },
-  { label: 'E', code: 'KeyE', size: 52, pos: 'right:104px;bottom:28px;', title: 'Interact' },
-  { label: 'HIT', code: 'KeyQ', size: 52, pos: 'right:26px;bottom:110px;', title: 'Attack' },
-  { label: 'JUMP', code: 'Space', size: 52, pos: 'right:106px;bottom:108px;', hold: true, title: 'Jump / handbrake' }
+  { label: 'F', code: 'KeyF', size: 66, pos: 'right:24px;bottom:calc(24px + env(safe-area-inset-bottom));', big: true, title: 'Enter / exit vehicle' },
+  { label: 'E', code: 'KeyE', size: 52, pos: 'right:104px;bottom:calc(28px + env(safe-area-inset-bottom));', title: 'Interact' },
+  { label: 'HIT', code: 'KeyQ', size: 52, pos: 'right:26px;bottom:calc(110px + env(safe-area-inset-bottom));', title: 'Attack' },
+  { label: 'JUMP', code: 'Space', size: 52, pos: 'right:106px;bottom:calc(108px + env(safe-area-inset-bottom));', hold: true, title: 'Jump / handbrake' }
 ];
 const UTILS = [
   { label: 'MAP', code: 'KeyM', pos: 'right:14px;top:104px;', title: 'World map' },
@@ -42,6 +42,15 @@ export class TouchControls {
     sync();
     setInterval(sync, 250);
     document.addEventListener('contextmenu', e => e.preventDefault());
+    // Real-device hardening: without opt-out, browsers cancel pointer drags for
+    // pan/zoom and iOS ignores user-scalable=no.
+    const stopTouch = e => e.preventDefault();
+    const canvas = document.getElementById('game');
+    if (canvas) {
+      canvas.addEventListener('touchmove', stopTouch, { passive: false });
+      canvas.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    }
+    document.addEventListener('gesturestart', stopTouch, { passive: false });
     // "Press F to enter..." reads wrong on a phone; say Tap instead.
     const hud = game.hud, orig = hud.prompt.bind(hud);
     hud.prompt = t => orig(t ? String(t).replace(/^Press /, 'Tap ') : t);
@@ -54,7 +63,7 @@ export class TouchControls {
     // Joystick (bottom-left; the minimap moves up out of its way)
     const base = document.createElement('div');
     base.id = 'touch-joy';
-    base.style.cssText = 'position:absolute;left:26px;bottom:26px;width:128px;height:128px;border-radius:50%;' +
+    base.style.cssText = 'position:absolute;left:26px;bottom:calc(26px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;' +
       'background:rgba(15,17,24,0.4);border:1px solid rgba(255,255,255,0.25);pointer-events:auto;touch-action:none;';
     const knob = document.createElement('div');
     knob.style.cssText = 'position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;' +
@@ -65,7 +74,7 @@ export class TouchControls {
     // RUN toggle above the joystick
     const run = document.createElement('div');
     run.textContent = 'RUN';
-    run.style.cssText = 'position:absolute;left:36px;bottom:170px;width:56px;height:26px;border-radius:14px;' +
+    run.style.cssText = 'position:absolute;left:36px;bottom:calc(170px + env(safe-area-inset-bottom));width:56px;height:26px;border-radius:14px;' +
       'display:flex;align-items:center;justify-content:center;background:rgba(15,17,24,0.5);' +
       'border:1px solid rgba(255,255,255,0.3);color:#e8e8e8;pointer-events:auto;touch-action:none;' +
       'user-select:none;font:11px monospace;font-weight:700;';
@@ -90,7 +99,7 @@ export class TouchControls {
     base.addEventListener('pointerdown', e => {
       if (this.joyId !== null) return;
       this.joyId = e.pointerId;
-      base.setPointerCapture?.(e.pointerId);
+      try { base.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
       this.joyMove(e, base);
     });
     base.addEventListener('pointermove', e => { if (e.pointerId === this.joyId) this.joyMove(e, base); });
@@ -102,6 +111,8 @@ export class TouchControls {
     };
     base.addEventListener('pointerup', jend);
     base.addEventListener('pointercancel', jend);
+    window.addEventListener('pointerup', jend);
+    window.addEventListener('pointercancel', jend);
   }
 
   mkBtn(a, pill) {
