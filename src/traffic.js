@@ -273,7 +273,7 @@ export class Traffic {
     }
     if (best) {
       best.hp -= dmg;
-      if (best.hp <= 0) { best.alive = false; best.downT = 0; }
+      if (best.hp <= 0) { best.alive = false; best.downT = 0; this.bus.emit('ped-down', { pos: player.pos }); }
       this.panicNear(player.pos, 14);
     }
     return best;
@@ -289,7 +289,7 @@ export class Traffic {
       const dx = q.px - player.pos.x, dz = q.pz - player.pos.z, d = Math.hypot(dx, dz);
       if (d < bd && (dx * f.x + dz * f.z) / (d || 1) > 0.9) { bd = d; best = ped; }
     }
-    if (best) { best.alive = false; best.downT = 0; this.panicNear(player.pos, 18); }
+    if (best) { best.alive = false; best.downT = 0; this.bus.emit('ped-down', { pos: player.pos }); this.panicNear(player.pos, 18); }
     return best;
   }
 
