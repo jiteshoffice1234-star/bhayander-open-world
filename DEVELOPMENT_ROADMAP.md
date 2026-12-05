@@ -43,3 +43,11 @@ controls doc; credits screen.
 ## Rules for every phase
 Play-verify in the live browser before marking done; keep saves backward-compatible or migrate them;
 update PROJECT_STATUS.md, TEST_REPORT.md and ASSET_CREDITS.md; one commit per phase.
+
+## Phase M1 - Mobile touch support (DONE, v0.7.0)
+- Auto-detected on touch devices (or ?touch=1 preview on desktop): left virtual joystick
+  (W/A/S/D with hysteresis), drag-to-look anywhere on the world, on-screen buttons
+  (F enter/exit, E interact, HIT, JUMP/handbrake, RUN toggle, MAP, CAM, pause).
+- HUD reflow on touch: minimap lifted under the objective panel, speed readout under the clock.
+- Light performance profile on phones: antialias off, pixel ratio 1, traffic 16, peds 30, police 2.
+- Pointer lock skipped on touch; desktop keyboard/mouse flow unchanged.

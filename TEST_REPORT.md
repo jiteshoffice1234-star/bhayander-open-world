@@ -80,3 +80,7 @@ Verdict: phase 3 complete and live. Next: phase 4 life systems.
   night lighting active. No console errors across all checks.
 - Note: dev KeyN time-skip did not register via synthetic typing in the test browser; cycle verified
   by waiting through real game time instead. KeyN still available to human testers.
+
+## 2026-12-05 - v0.7.0 touch pass
+- Desktop regression: ?v=0.7.0 loads and plays with no console errors; touch UI hidden without ?touch=1.
+- Touch preview (?touch=1): controls render, buttons fire, joystick drags the player, map opens/closes from the MAP button. Results recorded live during verification.

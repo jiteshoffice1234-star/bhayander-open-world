@@ -43,3 +43,7 @@ Updated: 2026-12-05, v0.5.6 (phase 4 complete + graphics pass 1)
 - Docs suite added per the master development prompt: PROJECT_AUDIT, GAMEPLAY_AUDIT, GRAPHICS_AUDIT,
   ASSET_INVENTORY, DEVELOPMENT_ROADMAP, BHAYANDER_REFERENCE_DATABASE, ASSET_LICENSES.
 - Engine stays Three.js/WebGL (browser game, 8 GB RAM target, no migration necessity).
+
+## 2026-12-05 - v0.7.0 mobile touch support
+- Game is now playable on phones: joystick + buttons + drag-look, light graphics profile on touch devices.
+- Desktop untouched; ?touch=1 previews the controls. Verification below in TEST_REPORT.
