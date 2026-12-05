@@ -1,17 +1,17 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.3';
+import { CONFIG } from './config.js?v=0.5.4';
 import { Input } from './core/input.js';
 import { Bus } from './core/bus.js';
 import { Save } from './core/save.js';
-import { World } from './world.js?v=0.5.3';
+import { World } from './world.js?v=0.5.4';
 import { Player } from './player.js';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.3';
-import { LifeSystems } from './life.js?v=0.5.3';
-import { Traffic } from './traffic.js?v=0.5.3';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.4';
+import { LifeSystems } from './life.js?v=0.5.4';
+import { Traffic } from './traffic.js?v=0.5.4';
 import { DayNight } from './daynight.js';
 import { Missions } from './missions.js';
-import { HUD } from './hud.js?v=0.5.3';
+import { HUD } from './hud.js?v=0.5.4';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 

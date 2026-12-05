@@ -2,7 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.3';
+import { CONFIG } from './config.js?v=0.5.4';
 
 const LANE = 3.2;
 
@@ -41,6 +41,10 @@ export class World {
   clampXZ(x, z, m = 6) {
     const e = this.extents;
     return [THREE.MathUtils.clamp(x, e.minx + m, e.maxx - m), THREE.MathUtils.clamp(z, e.minz + m, e.maxz - m)];
+  }
+  inBounds(x, z, m = 0) {
+    const e = this.extents;
+    return x > e.minx + m && x < e.maxx - m && z > e.minz + m && z < e.maxz - m;
   }
 
   // ---------- OSM world ----------
