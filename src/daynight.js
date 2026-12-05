@@ -1,7 +1,7 @@
 // Day/night cycle: gradient sky dome with sun, moon, stars and drifting
 // clouds, plus fog and streetlight state.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.8';
+import { CONFIG } from './config.js?v=0.5.9';
 
 const PALETTES = [ // [t, sky, fog, hemi, sun]
   { t: 0.00, sky: 0x0a0e1c, fog: 0x0a0e1c, hemi: 0.25, sun: 0.00 },
@@ -59,7 +59,8 @@ export class DayNight {
     this.moonDisc = new THREE.Mesh(new THREE.CircleGeometry(17, 24), new THREE.MeshBasicMaterial({ color: 0xe4ebf6, fog: false }));
     sky.add(this.sunDisc, this.moonDisc);
     // drifting cloud puffs, lit by the sun so they darken at dusk
-    this.clouds = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.85, fog: false, depthWrite: false }), 16);
+    this.cloudMat = new THREE.MeshBasicMaterial({ color: 0xf4f6f9, transparent: true, opacity: 0.85, fog: false, depthWrite: false });
+    this.clouds = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), this.cloudMat, 16);
     const m4 = new THREE.Matrix4();
     for (let i = 0; i < 16; i++) {
       m4.compose(
@@ -108,6 +109,7 @@ export class DayNight {
       this.moonDisc.visible = this._dir2.y > 0.06;
     }
     this.clouds.rotation.y += dt * 0.002;
+    this.cloudMat.color.setScalar(0.22 + 0.78 * this.sun.intensity);
     this.starMat.opacity = THREE.MathUtils.clamp(1 - this.sun.intensity / 0.3, 0, 1) * 0.9;
     const night = this.sun.intensity < 0.25;
     if (this._lamps !== night) {
