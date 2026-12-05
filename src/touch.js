@@ -1,7 +1,7 @@
 // Touch controls for phones/tablets: virtual joystick, action buttons,
 // drag-to-look, and the light performance profile. Desktop play is untouched;
 // add ?touch=1 on a desktop browser to preview the controls with a mouse.
-import { IS_TOUCH } from './core/input.js?v=0.7.3';
+import { IS_TOUCH } from './core/input.js?v=0.7.4';
 
 const STYLE_BTN = (size, pos, big) => 'position:absolute;' + pos + `width:${size}px;height:${size}px;border-radius:50%;` +
   'display:flex;align-items:center;justify-content:center;background:rgba(15,17,24,0.55);' +
@@ -35,9 +35,9 @@ export class TouchControls {
     this.buildUI();
     this.bindLook();
     // The touch layer shows during play and on the map; menus and pause hide it.
-    const sync = () => {
+        const sync = () => {
       const st = game.state;
-      root.style.display = (st === 'playing' || st === 'map') ? 'block' : 'none';
+      if (this.root) this.root.style.display = (st === 'playing' || st === 'map') ? 'block' : 'none';
     };
     sync();
     setInterval(sync, 250);
@@ -79,6 +79,7 @@ export class TouchControls {
     for (const a of ACTIONS) root.appendChild(this.mkBtn(a));
     for (const u of UTILS) root.appendChild(this.mkBtn(u, true));
     document.body.appendChild(root);
+    this.root = root;
     // The minimap shares the bottom-left corner with the joystick: lift it under the objective panel.
     const mini = document.getElementById('minimap-wrap');
     if (mini) { mini.style.bottom = 'auto'; mini.style.top = '84px'; }
