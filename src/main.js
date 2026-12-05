@@ -1,19 +1,19 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.7';
-import { Input } from './core/input.js?v=0.5.7';
-import { Bus } from './core/bus.js?v=0.5.7';
-import { Save } from './core/save.js?v=0.5.7';
-import { World } from './world.js?v=0.5.7';
-import { Player } from './player.js?v=0.5.7';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.7';
-import { LifeSystems } from './life.js?v=0.5.7';
-import { Traffic } from './traffic.js?v=0.5.7';
-import { DayNight } from './daynight.js?v=0.5.7';
-import { Missions } from './missions.js?v=0.5.7';
-import { HUD } from './hud.js?v=0.5.7';
-import { UI } from './ui.js?v=0.5.7';
-import { Audio } from './audio.js?v=0.5.7';
+import { CONFIG } from './config.js?v=0.5.8';
+import { Input } from './core/input.js?v=0.5.8';
+import { Bus } from './core/bus.js?v=0.5.8';
+import { Save } from './core/save.js?v=0.5.8';
+import { World } from './world.js?v=0.5.8';
+import { Player } from './player.js?v=0.5.8';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.8';
+import { LifeSystems } from './life.js?v=0.5.8';
+import { Traffic } from './traffic.js?v=0.5.8';
+import { DayNight } from './daynight.js?v=0.5.8';
+import { Missions } from './missions.js?v=0.5.8';
+import { HUD } from './hud.js?v=0.5.8';
+import { UI } from './ui.js?v=0.5.8';
+import { Audio } from './audio.js?v=0.5.8';
 
 const $ = id => document.getElementById(id);
 
@@ -301,6 +301,7 @@ class Game {
       if (this.debugEl && this.input.pressed('KeyG')) this.debugWanted();
       if (this.debugEl && this.input.pressed('KeyJ')) { this.owned.lathi = true; this.owned.pistol = true; this.ammo += 24; this.hud.setWeapon(this.weapon, this.ammo, this.weapons); this.hud.showToast('[dev] weapons granted'); }
       if (this.debugEl && this.input.pressed('KeyL')) { this.hud.money += 10000; this.hud.showToast('[dev] +Rs.10,000'); }
+      if (this.debugEl && this.input.pressed('KeyN')) { this.daynight.t = (this.daynight.t + 0.5) % 1; this.hud.showToast('[dev] time skipped 12h'); }
       if (this.debugEl && this.input.pressed('KeyK') && this.life) {
         const order = ['store', 'showroom', 'garage', 'flat', 'petrol'];
         this._kI = ((this._kI ?? -1) + 1) % order.length;
