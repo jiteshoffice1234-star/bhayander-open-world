@@ -87,3 +87,15 @@ Updated: 2026-12-05, v0.5.6 (phase 4 complete + graphics pass 1)
   pools are live in the build but not yet seen in a captured frame (spawn view has
   no lamp in shot) - re-check at the next phase's night pass.
 - Next: Phase G4 weather system per DEVELOPMENT_ROADMAP.md.
+
+## 2026-12-05 (Sat) ~14:40 IST — Phase G4 COMPLETE: Weather system (v0.9.4c live)
+Shipped (commit 723a372, weather.js + wiring in main.js/world/traffic/characters):
+- Three weather states (clear / cloudy / rain) cycling every 25-55s with smooth per-state blends and a rain-chain rule (rain can roll into longer monsoon spells).
+- Rain: 600 falling streaks (300 on touch) in a box around the camera, wrap-around fall, additive textured Points, opacity scales with rain weight.
+- Sky: weather tints the gradient sky-dome uniforms + cloud puffs grey, lerps fog color and pulls the fog wall 38% closer in rain, dims sun/hemi. Tints are applied AFTER the day/night palette each frame, so every hour of the day weathers correctly.
+- Wet roads: road-mesh color lerps toward a darker bluish wet tint; ~300 flat puddle discs (140 touch) appear near lamps; traffic slows up to 45% in rain.
+- Thunder: random lightning flash overlay (screen-space, cheap) while raining; umbrellas on some pedestrians.
+- Dev params: ?weather=rain (also ?rain=1) forces a state and starts it fully settled for instant verification; ?night=1 composes with it.
+Verification (live, browser): day-rain boots show the overcast slate sky, dimmed sun and grey clouds with a clean console; night+rain boots show stars, lit windows and the dark rain sky with a clean console.
+Fixed this phase: boot-time MORPHTARGETS shader error from the instanced puddle material — puddles are now one merged plain mesh.
+Honest gaps: rain streaks are thin additive lines, hard to see in still frames (readable in motion); lamp light-pool night frame still not captured (carried from G3); thunder flash not verified visually.

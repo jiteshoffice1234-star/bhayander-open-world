@@ -113,3 +113,9 @@ override was relocated out of the save branch (cf12ccf) and main.js got a fresh 
 key (v=0.9.2b). Lamp light pools (v0.9.3) not yet captured in frame; verify with the
 G4 night pass. Saves: format untouched. Touch profile: shadows OFF, chai PointLights
 OFF, light pools ON (single instanced mesh, negligible cost).
+
+## 2026-12-05 ~14:40 IST — v0.9.4c (Phase G4 weather)
+PASS: ?v=0.9.4c&debug=1&weather=rain → NEW GAME: boot clean, overcast slate sky dome, dimmed sun, grey clouds, no console errors.
+PASS: ?v=0.9.4c&debug=1&night=1&weather=rain → NEW GAME: night rain boot clean, stars + lit windows, dark rain sky, no console errors.
+PASS: MORPHTARGETS shader error from v0.9.4 boot is gone after merging puddles into one plain mesh.
+NOTE (not verified visually): rain streaks readable only in motion; puddles/wet-road tint on an actual road surface; thunder flash; lamp light-pool night frame (carried from G3).
