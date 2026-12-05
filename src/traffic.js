@@ -118,6 +118,10 @@ export class Traffic {
       const target = playerVehicle ? playerVehicle.pos : player.pos;
       if (ahead(target)) speed = 0;
       for (const o of this.cars) if (o !== car && ahead(o.pos)) { speed = 0; break; }
+      // stuck watchdog: parked too long with the light green means wedged; respawn on a fresh edge
+      if (speed < 0.3 && !(sToEnd < 10 && !this.green(car.axis))) car.stuckT = (car.stuckT || 0) + dt;
+      else car.stuckT = 0;
+      if ((car.stuckT || 0) > 20) { this.resetOnEdge(car); car.stuckT = 0; }
       car.s += speed * dt;
       if (car.s >= e.len) this.turnOntoNext(car);
       // brake lights flare whenever the car is held (red light, traffic, player in the way)
@@ -243,10 +247,22 @@ export class Traffic {
     const endNode = car.dir > 0 ? e.b : e.a;
     const options = (this.world.adj.get(endNode) || []).filter(ei => this.world.edges[ei] !== e);
     if (!options.length) { car.dir *= -1; car.s = THREE.MathUtils.clamp(car.s, 0, e.len); return; }
-    const next = this.world.edges[options[Math.floor(Math.random() * options.length)]];
+    // weighted pick: continuing roughly straight is likelier than a hard turn (real traffic feel)
+    const fwd = new THREE.Vector3(Math.sin(car.heading), 0, Math.cos(car.heading));
+    const w = [], nfs = []; let total = 0;
+    for (const ei of options) {
+      const next = this.world.edges[ei];
+      const nf = this.world.posOnPath(next, next.a === endNode ? 4 : next.len - 4);
+      const rel = nf.clone().sub(car.pos);
+      const dot = rel.lengthSq() > 0 ? rel.normalize().dot(fwd) : 0;
+      const wt = 1.2 + 2.8 * Math.max(0, dot);
+      w.push(wt); nfs.push(nf); total += wt;
+    }
+    let r = Math.random() * total, pick = 0;
+    for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) { pick = i; break; } }
+    const next = this.world.edges[options[pick]];
     // indicator side: right vector (fz, -fx) dotted with the next leg's direction
-    const nf = this.world.posOnPath(next, next.a === endNode ? 4 : next.len - 4);
-    const rel = nf.clone().sub(car.pos);
+    const rel = nfs[pick].clone().sub(car.pos);
     const rightDot = car.heading !== undefined ? (Math.cos(car.heading) * rel.x - Math.sin(car.heading) * rel.z) : 0;
     car.indicatorSide = rightDot > 0.3 ? 'R' : rightDot < -0.3 ? 'L' : null;
     car.edge = next;

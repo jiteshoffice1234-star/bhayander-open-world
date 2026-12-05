@@ -5,8 +5,8 @@ import { Input, IS_TOUCH } from './core/input.js?v=0.9.4';
 import { TouchControls } from './touch.js?v=0.9.4';
 import { Bus } from './core/bus.js?v=0.9.4';
 import { Save } from './core/save.js?v=0.9.4';
-import { World } from './world.js?v=0.10.0';
-import { fetchCityLayers } from './mapdata.js?v=0.10.0';
+import { World } from './world.js?v=0.10.1';
+import { fetchCityLayers } from './mapdata.js?v=0.10.1';
 import { Player } from './player.js?v=0.9.4';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 import { LifeSystems } from './life.js?v=0.9.4';
@@ -80,6 +80,7 @@ class Game {
       this.debugEl = document.createElement('div');
       this.debugEl.style.cssText = 'position:fixed;bottom:8px;right:8px;color:#7f7;font:12px monospace;background:rgba(0,0,0,.6);padding:4px 8px;z-index:30;white-space:pre;';
       document.body.appendChild(this.debugEl);
+      window.__bhayander = this; // dev/test handle, only with ?debug=1
     }
     this.renderer.setAnimationLoop(() => this.tick());
   }
@@ -370,6 +371,8 @@ class Game {
       if (!this.life.menuOpen && (this.input.pressed('KeyP') || this.input.pressed('Escape'))) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
       if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai() && !(this.npc && this.npc.tryTalk(this.player)) && !this.interiors.tryInteract()) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
+      if (this.input.pressed('KeyB')) this.hud.cycleDestination(this.player.pos, this.world);
+      if (this.input.pressed('KeyX')) this.hud.clearDestination();
       // combat timers + death check
       this.punchCd = Math.max(0, this.punchCd - dt);
       if (this.debugEl) {

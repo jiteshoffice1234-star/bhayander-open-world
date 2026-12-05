@@ -22,6 +22,11 @@ export class HUD {
     this.bus.on('wanted', w => this.wanted = w);
     this.bus.on('objective', t => this.el.objective.textContent = t ? 'OBJECTIVE: ' + t : '');
     this.bus.on('toast', t => this.showToast(t));
+    // GPS: destination + road-following route (Phase M2)
+    this.route = null; this.dest = null; this.destList = null; this.destIdx = -1;
+    this.gpsEl = document.createElement('div');
+    this.gpsEl.style.cssText = 'position:fixed;left:12px;bottom:214px;color:#35d1ff;font:700 12px system-ui;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:12px;z-index:20;display:none;';
+    document.body.appendChild(this.gpsEl);
   }
   showToast(text, ms = 4200) {
     this.el.toast.textContent = text; this.el.toast.style.opacity = 1;
@@ -55,6 +60,14 @@ export class HUD {
       this.el.fuel.style.display = vehicle ? 'block' : 'none';
       if (vehicle) this.el.fuelFill.style.width = Math.max(0, vehicle.fuel || 0) + '%';
     }
+    if (this.gpsEl) {
+      if (this.dest) {
+        const t = vehicle ? vehicle.pos : player.pos;
+        const d = Math.round(Math.hypot(this.dest.x - t.x, this.dest.z - t.z));
+        this.gpsEl.style.display = 'block';
+        this.gpsEl.textContent = 'GPS \u2192 ' + this.dest.name + ' \u00b7 ' + d + ' m';
+      } else this.gpsEl.style.display = 'none';
+    }
     this.drawMinimap(player, vehicle);
   }
   drawMinimap(player, vehicle) {
@@ -81,6 +94,17 @@ export class HUD {
       g.moveTo(tx(x1), ty(z1)); g.lineTo(tx(x2), ty(z2));
     }
     g.stroke();
+    // GPS route: cyan polyline along real roads
+    if (this.route && this.dest) {
+      g.strokeStyle = '#35d1ff'; g.lineWidth = view.full ? 2.2 : 1.6; g.beginPath();
+      let started = false;
+      for (const p of this.route) {
+        if (!view.full && (Math.abs(p.x - view.cx) > 300 + pad || Math.abs(p.z - view.cz) > 300 + pad)) { started = false; continue; }
+        const sx = tx(p.x), sy = ty(p.z);
+        if (!started) { g.moveTo(sx, sy); started = true; } else g.lineTo(sx, sy);
+      }
+      g.stroke();
+    }
     const names = { station: 'STN', police: 'POL', hospital: 'HOS', market: 'MKT', petrol: 'PET', chai: 'CHAI', store: 'SHOP', showroom: 'SHOW', garage: 'GAR', flat: 'FLAT' };
     g.font = '9px sans-serif'; g.textAlign = 'center';
     for (const [k, v] of Object.entries(this.world.LANDMARKS)) {
@@ -91,6 +115,12 @@ export class HUD {
     }
     const target = this._target;
     if (target) { g.fillStyle = '#ffd24d'; g.beginPath(); g.arc(tx(target.x), ty(target.z), 5, 0, 7); g.fill(); }
+    if (this.dest) {
+      const dx = tx(this.dest.x), dy = ty(this.dest.z);
+      g.fillStyle = '#ff5f9e'; g.beginPath();
+      g.moveTo(dx, dy - 7); g.lineTo(dx + 5, dy); g.lineTo(dx, dy + 7); g.lineTo(dx - 5, dy); g.closePath(); g.fill();
+      if (view.full) { g.fillStyle = '#ff9ec4'; g.fillText(this.dest.name, dx, dy - 10); }
+    }
     const px = tx(player.pos.x), pz = ty(player.pos.z);
     const h2 = vehicle ? vehicle.heading : player.heading;
     g.save(); g.translate(px, pz); g.rotate(-h2);
@@ -98,4 +128,64 @@ export class HUD {
     g.restore();
   }
   setTarget(t) { this._target = t; }
+  nearestNode(x, z) {
+    let best = -1, bd = Infinity;
+    const N = this.world.nodes || [];
+    for (let i = 0; i < N.length; i++) {
+      const d = (N[i].x - x) * (N[i].x - x) + (N[i].z - z) * (N[i].z - z);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  setDestinationPoi(poi, pos) {
+    const W = this.world;
+    const start = this.nearestNode(pos.x, pos.z), goal = this.nearestNode(poi.x, poi.z);
+    if (start < 0 || goal < 0) return false;
+    // dijkstra over the real road graph, cheapest by edge length
+    const dist = new Map([[start, 0]]), prev = new Map(), Q = [start], inQ = new Set([start]);
+    while (Q.length) {
+      let bi = 0;
+      for (let i = 1; i < Q.length; i++) if (dist.get(Q[i]) < dist.get(Q[bi])) bi = i;
+      const u = Q.splice(bi, 1)[0]; inQ.delete(u);
+      if (u === goal) break;
+      const du = dist.get(u);
+      for (const ei of (W.adj.get(u) || [])) {
+        const e = W.edges[ei];
+        const v = e.a === u ? e.b : e.a;
+        const nd = du + e.len;
+        if (!dist.has(v) || nd < dist.get(v)) { dist.set(v, nd); prev.set(v, ei); if (!inQ.has(v)) { Q.push(v); inQ.add(v); } }
+      }
+    }
+    if (!dist.has(goal)) return false;
+    const pts = []; let cur = goal, guard = 0;
+    while (cur !== start && guard++ < 100000) {
+      const e = W.edges[prev.get(cur)];
+      const from = e.a === cur ? e.b : e.a;
+      const seq = e.a === from ? e.pts : e.pts.slice().reverse();
+      pts.unshift.apply(pts, seq);
+      cur = from;
+    }
+    pts.push({ x: poi.x, z: poi.z });
+    this.route = pts; this.dest = { x: poi.x, z: poi.z, name: poi.name };
+    return true;
+  }
+  cycleDestination(pos, world) {
+    const pois = world.cityPois || [];
+    if (!pois.length) { this.showToast('GPS: no places loaded yet'); return; }
+    if (!this.destList) {
+      this.destList = pois.map(p => ({ p, d: Math.hypot(p.x - pos.x, p.z - pos.z) }))
+        .sort((a, b) => a.d - b.d).slice(0, 24);
+      this.destIdx = -1;
+    }
+    this.destIdx = (this.destIdx + 1) % this.destList.length;
+    const pick = this.destList[this.destIdx];
+    if (this.setDestinationPoi(pick.p, pos)) this.showToast('GPS: ' + pick.p.name + ', ' + Math.round(pick.d) + ' m. Follow the cyan line (B next place, X clear)');
+    else this.showToast('GPS: no road route to ' + pick.p.name);
+  }
+  clearDestination() {
+    if (this.dest || this.destList) {
+      this.route = null; this.dest = null; this.destList = null;
+      this.showToast('GPS cleared');
+    }
+  }
 }
