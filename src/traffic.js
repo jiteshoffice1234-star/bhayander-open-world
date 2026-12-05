@@ -209,7 +209,8 @@ export class Traffic {
       const span = Math.max(1, Math.hypot(ped.path.x2 - ped.path.x1, ped.path.z2 - ped.path.z1));
       if (!ped.alive) { ped.downT += dt; if (ped.downT > 12) { ped.alive = true; ped.downT = 0; ped.hp = 34; ped.t = Math.random(); ped.fx = 0; ped.fz = 0; } }
       else {
-        ped.t += ped.dir * ped.speed * dt / span;
+        const busy = ped.activity && ped.activity !== 'walk' && ped.fleeT <= 0;
+        if (!busy) ped.t += ped.dir * ped.speed * dt / span; // G5: phone/chai/wait/shop stand their ground
         if (ped.t > 1 || ped.t < 0) { ped.dir *= -1; ped.t = THREE.MathUtils.clamp(ped.t, 0, 1); }
         if (target && Math.abs(playerVehicle ? playerVehicle.speed : 0) > 4) {
           const q = this.pedPos(ped);
@@ -237,7 +238,7 @@ export class Traffic {
   updatePedLods(dt, player, playerVehicle) {
     // swap the capsule of the closest pedestrians for detailed walking humans
     const target = playerVehicle ? playerVehicle.pos : player ? player.pos : null;
-    if (!target) { for (const h of this.pedLods) h.group.visible = false; return; }
+    if (!target) { for (const h of this.pedLods) h.group.visible = false; this._lodPeds = []; return; }
     const near = [];
     for (let p = 0; p < this.peds.length; p++) {
       const ped = this.peds[p];
@@ -248,14 +249,17 @@ export class Traffic {
     }
     near.sort((a, b) => a.d - b.d);
     const m = new THREE.Matrix4();
+    this._lodPeds = [];
     for (let i = 0; i < this.pedLods.length; i++) {
       const h = this.pedLods[i];
       const n = near[i];
+      this._lodPeds.push(n ? n.ped : null);
       if (!n) { h.group.visible = false; continue; }
       h.group.visible = true;
       const ped = n.ped;
       ped.phase = (ped.phase || Math.random() * 10) + dt * (1 + ped.speed * 0.8);
-      const speed = ped.fleeT > 0 ? ped.speed + 2.4 : ped.speed;
+      const busy = ped.activity && ped.activity !== 'walk' && ped.fleeT <= 0;
+      const speed = busy ? 0 : (ped.fleeT > 0 ? ped.speed + 2.4 : ped.speed);
       const bob = animateHuman(h, ped.phase, speed);
       h.group.position.set(n.q.px + ped.fx, bob, n.q.pz + ped.fz);
       h.group.rotation.y = ped.fleeT > 0

@@ -9,7 +9,8 @@ import { World } from './world.js?v=0.9.4';
 import { Player } from './player.js?v=0.9.4';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.4';
 import { LifeSystems } from './life.js?v=0.9.4';
-import { Traffic } from './traffic.js?v=0.9.4';
+import { Traffic } from './traffic.js?v=0.9.5';
+import { NpcLife } from './npc.js?v=0.9.5';
 import { DayNight } from './daynight.js?v=0.9.4';
 import { Weather } from './weather.js?v=0.9.4c';
 import { Missions } from './missions.js?v=0.9.4';
@@ -132,6 +133,7 @@ class Game {
           this.vehicles.push(v);
         }
         this.traffic.spawnTraffic(CONFIG.trafficCounts[this.settings?.traffic || 'normal']);
+        this.npc = new NpcLife(this.world, this.traffic, this.bus); // Phase G5
         this.spawnPickups();
         this.life = new LifeSystems(this);
       }
@@ -354,7 +356,7 @@ class Game {
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
       if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
-      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai()) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
+      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai() && !(this.npc && this.npc.tryTalk(this.player))) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
       // combat timers + death check
       this.punchCd = Math.max(0, this.punchCd - dt);
       if (this.debugEl) {
@@ -399,6 +401,7 @@ class Game {
         this.audio.engine(0, false);
       }
       this.traffic.update(dt, this.player, veh);
+      this.npc?.update(dt, this.daynight.t, this.player, this.weather?.rainF || 0);
       this.missions.update(dt, this.player, veh);
       this.updatePickups(dt);
       this.life.update(dt);
