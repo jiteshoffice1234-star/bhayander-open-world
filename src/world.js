@@ -2,6 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
+import { buildStreetDetail } from './street.js?v=0.9.0';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
 const facadeCache = new Map(), signCache = new Map(), texCache = new Map();
@@ -102,7 +103,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.8.0';
+import { CONFIG } from './config.js?v=0.9.0';
 
 const LANE = 3.2;
 
@@ -173,6 +174,7 @@ export class World {
     this.buildPedPaths();
     this.buildMinimapData(d.roads);
     this.buildScenery();
+    buildStreetDetail(this, this.buildingList || []);
   }
 
   // Roads as one merged BufferGeometry: a quad per segment, width by class.
@@ -315,8 +317,10 @@ export class World {
           const bz = p.z + (-dx / l) * side * (wd / 2 + 6 + rnd() * 4);
           const bw = 7 + rnd() * 8, bd = 7 + rnd() * 8;
           const h = w[0] <= 1 ? 14 + rnd() * 22 : 6 + rnd() * 12;
-          if (!items.some(it => Math.abs(it.x - bx) < 9 && Math.abs(it.z - bz) < 9))
-            items.push({ x: bx, z: bz, w: bw, d: bd, h, color: palette[(items.length * 7 + w[0]) % palette.length] });
+          if (!items.some(it => Math.abs(it.x - bx) < 9 && Math.abs(it.z - bz) < 9)) {
+            let fx = p.x - bx, fz = p.z - bz; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+            items.push({ x: bx, z: bz, w: bw, d: bd, h, fx, fz, color: palette[(items.length * 7 + w[0]) % palette.length] });
+          }
           side *= -1;
         }
         s += 24 + rnd() * 14;
@@ -324,6 +328,7 @@ export class World {
       }
       if (items.length >= 6000) break;
     }
+    this.buildingList = items;
     this.buildInstanced(items);
   }
 
@@ -662,6 +667,7 @@ export class World {
     }
     const dash = mkInst(new THREE.BoxGeometry(1, 0.04, 1), new THREE.MeshBasicMaterial({ color: 0xd8d8d2 }), dashes.length);
     dashes.forEach((d, i) => place(dash, i, d.x, 0.05, d.z, d.ry, 0.32, 1, 2.6));
+    this.lampPts = lamps;
     this.sceneryCounts = { lamps: lamps.length, trees: trees.length, palms: palms.length, stripes: stripes.length, dashes: dashes.length };
   }
 

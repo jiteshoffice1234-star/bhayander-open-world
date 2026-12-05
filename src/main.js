@@ -1,20 +1,20 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.8.0';
-import { Input, IS_TOUCH } from './core/input.js?v=0.8.0';
-import { TouchControls } from './touch.js?v=0.8.0';
-import { Bus } from './core/bus.js?v=0.8.0';
-import { Save } from './core/save.js?v=0.8.0';
-import { World } from './world.js?v=0.8.0';
-import { Player } from './player.js?v=0.8.0';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.8.0';
-import { LifeSystems } from './life.js?v=0.8.0';
-import { Traffic } from './traffic.js?v=0.8.0';
-import { DayNight } from './daynight.js?v=0.8.0';
-import { Missions } from './missions.js?v=0.8.0';
-import { HUD } from './hud.js?v=0.8.0';
-import { UI } from './ui.js?v=0.8.0';
-import { Audio } from './audio.js?v=0.8.0';
+import { CONFIG } from './config.js?v=0.9.0';
+import { Input, IS_TOUCH } from './core/input.js?v=0.9.0';
+import { TouchControls } from './touch.js?v=0.9.0';
+import { Bus } from './core/bus.js?v=0.9.0';
+import { Save } from './core/save.js?v=0.9.0';
+import { World } from './world.js?v=0.9.0';
+import { Player } from './player.js?v=0.9.0';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.0';
+import { LifeSystems } from './life.js?v=0.9.0';
+import { Traffic } from './traffic.js?v=0.9.0';
+import { DayNight } from './daynight.js?v=0.9.0';
+import { Missions } from './missions.js?v=0.9.0';
+import { HUD } from './hud.js?v=0.9.0';
+import { UI } from './ui.js?v=0.9.0';
+import { Audio } from './audio.js?v=0.9.0';
 
 const $ = id => document.getElementById(id);
 
@@ -356,7 +356,7 @@ class Game {
           ' hdg ' + this.player.heading.toFixed(2) + ' want ' + this.traffic.wanted + ' ammo ' + this.ammo +
           ' ped ' + (nd < 0 ? 'none' : nd.toFixed(1) + 'm @' + np);
         const scn = this.world.sceneryCounts;
-        if (scn) this.debugEl.textContent += ' | lamps ' + scn.lamps + ' trees ' + scn.trees + ' palms ' + scn.palms + ' zebra ' + scn.stripes + ' dash ' + scn.dashes;
+        if (scn) this.debugEl.textContent += ' | lamps ' + scn.lamps + ' trees ' + scn.trees + ' palms ' + scn.palms + ' zebra ' + scn.stripes + ' dash ' + scn.dashes + ' wires ' + (scn.wires || 0) + ' shutters ' + (scn.shutters || 0) + ' posters ' + (scn.posters || 0) + ' drains ' + (scn.drains || 0) + ' dogs ' + (scn.dogs || 0) + ' stalls ' + (scn.stalls || 0);
       }
       this.player.tickRecovery(dt);
       if (this.player.health <= 0 && !this.dying) this.wasted();
