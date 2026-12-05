@@ -112,6 +112,7 @@ class Game {
         });
         this.hud.world = this.world;
         this.daynight = new DayNight(this.scene, this.sun, this.hemi, this.camera);
+        if (new URLSearchParams(location.search).get('night') === '1') this.daynight.t = 0.88; // [dev] force night for lighting checks
         this.missions = new Missions(this.scene, this.world, this.bus, this.audio);
         this.missions.game = this;
         this.traffic = new Traffic(this.scene, this.world, this.bus);
@@ -137,7 +138,6 @@ class Game {
         this.player.health = save.health ?? 100;
         this.player.heading = save.heading || 0;
         this.daynight.t = save.time ?? 0.35;
-        if (new URLSearchParams(location.search).get('night') === '1') this.daynight.t = 0.88; // [dev] force night for lighting checks
         this.hud.money = save.money ?? CONFIG.money.start;
         this.traffic.wanted = save.wanted || 0;
         this.missions.load(save.missions);
