@@ -16,7 +16,7 @@ import { Weather } from './weather.js?v=0.9.4c';
 import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
-import { Audio } from './audio.js?v=0.9.6';
+import { Audio } from './audio.js?v=0.9.9';
 
 const $ = id => document.getElementById(id);
 
@@ -46,6 +46,9 @@ class Game {
     }
     this.bus = new Bus();
     this.audio = new Audio();
+    // Phase G8: audio reactions
+    this.bus.on('money', (amt) => { if (amt > 0) this.audio.cash(); });
+    this.bus.on('toast', (t) => { if (/MISSION PASSED|STORY COMPLETE/.test(t || '')) this.audio.jingle((t || '').includes('STORY')); });
     this.hud = new HUD(null, this.bus);
     this.ui = new UI(this);
     this.touch = new TouchControls(this);
@@ -396,17 +399,35 @@ class Game {
       if (veh) {
         veh.update(dt, this.input, this.world);
         this.traffic.playerCollisions(veh, this.player);
-        this.audio.engine(veh.speed, true);
+        if (this.input.pressed('KeyR')) { const st = this.audio.radioNext(); this.hud.showToast(st === 'off' ? 'Radio off' : 'Radio: ' + st); }
+        this.audio.engine(veh.speed, true, veh.type);
         this.vehicleCamera(veh, dt, this.player.firstPerson);
       } else {
         this.player.update(dt);
         this.audio.engine(0, false);
+        // Phase G8: footsteps, surface from the rain state for now
+        const sp = Math.hypot(this.player.vel.x || 0, this.player.vel.z || 0);
+        if (sp > 0.5) {
+          this._stepCd = (this._stepCd != null ? this._stepCd : 0) - dt;
+          if (this._stepCd <= 0) {
+            this._stepCd = sp > 6 ? 0.27 : 0.4;
+            this.audio.step((this.weather && this.weather.rainF > 0.35) ? 'wet' : 'asphalt');
+          }
+        } else this._stepCd = 0;
       }
+      const inV = !!veh;
+      if (inV !== this._wasVeh) { if (inV) this.audio.radioAuto(); else this.audio.radioStop(); this._wasVeh = inV; }
       this.traffic.update(dt, this.player, veh);
       this.npc?.update(dt, this.daynight.t, this.player, this.weather?.rainF || 0);
       this.missions.update(dt, this.player, veh);
       this.updatePickups(dt);
       this.life.update(dt);
+      // Phase G8: ambient audio bed
+      this.audio.ensure();
+      const _stn = this.world && this.world.station;
+      this.audio.ambience(dt, { hour: this.daynight.hour, stationDist: _stn ? Math.hypot(this.player.pos.x - _stn.x, this.player.pos.z - _stn.z) : 999 });
+      this.audio.rain(this.weather ? this.weather.rainF : 0);
+      this.audio.siren(this.traffic.wanted > 0);
       // Phase G6: the parked line slowly rotates (a slot re-skins into a different ride)
       this.parkT = (this.parkT ?? 120) - dt;
       if (this.parkT <= 0 && this.vehicles.length) {
