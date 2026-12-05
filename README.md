@@ -17,6 +17,8 @@ Saves live in your browser (IndexedDB), one save per device.
 
 ![Main menu](docs/screenshots/menu.png)
 
+![Gameplay](docs/screenshots/gameplay.png)
+
 ## Deployment
 
 - Hosted on **GitHub Pages**, deployed straight from the `main` branch: every push to main updates the live link above automatically.
