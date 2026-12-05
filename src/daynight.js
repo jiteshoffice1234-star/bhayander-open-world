@@ -1,6 +1,6 @@
 // Day/night cycle: sun, sky, fog and streetlight state.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.5';
+import { CONFIG } from './config.js?v=0.5.6';
 
 const PALETTES = [ // [t, sky, fog, hemi, sun]
   { t: 0.00, sky: 0x0a0e1c, fog: 0x0a0e1c, hemi: 0.25, sun: 0.00 },

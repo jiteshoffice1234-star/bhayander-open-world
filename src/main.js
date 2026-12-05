@@ -1,19 +1,19 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.5';
-import { Input } from './core/input.js';
-import { Bus } from './core/bus.js';
-import { Save } from './core/save.js';
-import { World } from './world.js?v=0.5.5';
-import { Player } from './player.js';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.5';
-import { LifeSystems } from './life.js?v=0.5.5';
-import { Traffic } from './traffic.js?v=0.5.5';
-import { DayNight } from './daynight.js';
-import { Missions } from './missions.js';
-import { HUD } from './hud.js?v=0.5.5';
-import { UI } from './ui.js';
-import { Audio } from './audio.js';
+import { CONFIG } from './config.js?v=0.5.6';
+import { Input } from './core/input.js?v=0.5.6';
+import { Bus } from './core/bus.js?v=0.5.6';
+import { Save } from './core/save.js?v=0.5.6';
+import { World } from './world.js?v=0.5.6';
+import { Player } from './player.js?v=0.5.6';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.6';
+import { LifeSystems } from './life.js?v=0.5.6';
+import { Traffic } from './traffic.js?v=0.5.6';
+import { DayNight } from './daynight.js?v=0.5.6';
+import { Missions } from './missions.js?v=0.5.6';
+import { HUD } from './hud.js?v=0.5.6';
+import { UI } from './ui.js?v=0.5.6';
+import { Audio } from './audio.js?v=0.5.6';
 
 const $ = id => document.getElementById(id);
 
