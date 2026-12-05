@@ -92,3 +92,11 @@ User reported controls misbehaving on a real phone after the touch preview passe
 - viewport-fit=cover + safe-area insets so buttons and joystick clear the phone's gesture bar / home indicator.
 - Entry tags cache-busted (index.html now loads main.js?v=0.7.5 and style.css?v=0.7.5) so phones that visited during v0.6.x can't serve a stale main.js.
 Verified live (?v=0.7.5&touch=1&debug=1): menu label v0.7.5, NEW GAME boots, full touch HUD renders, Tap prompts, debug counters intact, no console errors. Root-cause still unknown pending the user's retest; asked which part (walking / looking / buttons / driving) was failing.
+
+## v0.8.0 Phase G1 material pass (Dec 5, 2026)
+Verified live (?v=0.8.0&debug=1, new game): buildings render with real window grids,
+sills, AC boxes and grime instead of flat blocks; 6 palette variants with brightness
+jitter visible across streets; rooftop AC units and dishes present beside tanks; road
+and ground grain reads correctly at street level; loading completes; HUD, prompts,
+minimap and debug counters (lamps 420, trees 700, palms 19, zebra 175, dash 821) all
+normal; no console errors. Colliders unchanged (same AABBs). Saves untouched.

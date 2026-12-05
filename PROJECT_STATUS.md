@@ -47,3 +47,16 @@ Updated: 2026-12-05, v0.5.6 (phase 4 complete + graphics pass 1)
 ## 2026-12-05 - v0.7.0 mobile touch support
 - Game is now playable on phones: joystick + buttons + drag-look, light graphics profile on touch devices.
 - Desktop untouched; ?touch=1 previews the controls. Verification below in TEST_REPORT.
+
+## 2026-12-05 - v0.8.0 Phase G1 material pass (verified live)
+- Procedural facade texture system (canvas, seeded): 4x4 window tiles with per-window
+  variety, sills, AC boxes under windows, rain-grime streaks, age blotches; 6 palette
+  variants across all instanced buildings plus gentle per-building brightness jitter.
+- Buildings bucketed by variant x texture repeat so window scale stays true per size;
+  one instanced draw call per bucket (draw-call cost roughly flat).
+- Rooftop clutter: water tanks kept, AC units and dishes added on mid/tall roofs.
+- Roads and footpaths get a subtle asphalt grain (world-planar UVs, seamless across
+  segments); open ground gets a dirt-grain tint.
+- Live verification (new game, debug): window grids and lit windows visible across
+  streetscapes, varied facades, grain on ground/roads, no console errors, counters intact.
+- Next: Phase G2 street detail (cables, shutters, stalls, posters, drain covers, dogs).
