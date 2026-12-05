@@ -51,3 +51,22 @@ update PROJECT_STATUS.md, TEST_REPORT.md and ASSET_CREDITS.md; one commit per ph
 - HUD reflow on touch: minimap lifted under the objective panel, speed readout under the clock.
 - Light performance profile on phones: antialias off, pixel ratio 1, traffic 16, peds 30, police 2.
 - Pointer lock skipped on touch; desktop keyboard/mouse flow unchanged.
+
+
+## Mega prompt mapping (Dec 5, 2026) - "MASTER MEGA PROMPT: PROJECT BHAYANDER"
+The user's mega prompt restates and sharpens the master direction. Adjustments folded in:
+- Scope priority: depth over area - a carefully detailed 2-4 km2 core, not a bigger map.
+- G6 vehicles: minimum roster hatchback, sedan, SUV, motorcycle, auto-rickshaw, each with
+  distinct handling curves; damage states and indicators where practical.
+- G7 missions: adopt the prompt's starter list - First Day in Bhayander, A Local Delivery,
+  The Garage, A Neighbourhood Dispute, The Missing Vehicle, An Unusual Assignment,
+  A Night-time Chase - plus the framework (objectives, triggers, checkpoints, rewards,
+  failure/restart) already planned.
+- G5 NPC life: category list includes shopkeepers, security guards, delivery riders,
+  street vendors, commuters, students, police; near-player rich behaviour, far-player
+  simplified simulation.
+- Adaptive graphics: settings profiles Low/Medium/High/Ultra with automatic device
+  detection (feature detection, not user-agent); mobile target 30 FPS stable, desktop 60.
+- Traffic: left-hand traffic direction stays; keep believable lane use, signals, honking.
+- All work stays on the existing Three.js/WebGL architecture, free assets only,
+  no spend, quality over speed, per project standing rules.
