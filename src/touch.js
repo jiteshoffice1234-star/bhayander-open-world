@@ -1,7 +1,7 @@
 // Touch controls for phones/tablets: virtual joystick, action buttons,
 // drag-to-look, and the light performance profile. Desktop play is untouched;
 // add ?touch=1 on a desktop browser to preview the controls with a mouse.
-import { IS_TOUCH } from './core/input.js?v=0.7.5';
+import { IS_TOUCH } from './core/input.js?v=0.8.0';
 
 const STYLE_BTN = (size, pos, big) => 'position:absolute;' + pos + `width:${size}px;height:${size}px;border-radius:50%;` +
   'display:flex;align-items:center;justify-content:center;background:rgba(15,17,24,0.55);' +

@@ -4,24 +4,88 @@
 import * as THREE from 'three';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
-const facadeCache = new Map(), signCache = new Map();
+const facadeCache = new Map(), signCache = new Map(), texCache = new Map();
+
+// Seeded rng so generated canvases are identical on every reload.
+function texRnd(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; }
+
+// One facade tile: 4 window columns x 4 floors with per-window variety,
+// sills, AC boxes and grime, so streets read as lived-in, not toy blocks.
+function paintFacade(c, base, seed) {
+  const x = c.getContext('2d'), W = c.width, H = c.height, rnd = texRnd(seed);
+  x.fillStyle = base; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 240; i++) { // wall grain
+    x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(24,28,36,0.06)';
+    x.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 1 + rnd() * 3);
+  }
+  const cols = 4, cw = W / cols, rows = 4, rh = H / rows;
+  for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+    const wx = i * cw + cw * 0.2, ww = cw * 0.6, wy = r * rh + rh * 0.16, wh = rh * 0.5;
+    x.fillStyle = 'rgba(24,30,40,0.9)'; x.fillRect(wx, wy, ww, wh);
+    x.fillStyle = rnd() < 0.26 ? 'rgba(255,232,168,0.85)' : 'rgba(125,155,180,0.35)';
+    x.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+    x.strokeStyle = 'rgba(58,56,52,0.9)'; x.lineWidth = 2; x.strokeRect(wx, wy, ww, wh);
+    x.fillStyle = 'rgba(214,208,196,0.85)'; x.fillRect(wx - 3, wy + wh, ww + 6, 3);
+    if (rnd() < 0.4) { // AC box under the window
+      x.fillStyle = 'rgba(228,226,218,0.95)'; x.fillRect(wx + ww * 0.22, wy + wh + 5, ww * 0.5, rh * 0.11);
+    }
+    if (rnd() < 0.55) { // rain grime running from under the sill
+      x.fillStyle = 'rgba(34,30,26,' + (0.08 + rnd() * 0.12).toFixed(3) + ')';
+      x.fillRect(wx + rnd() * ww * 0.6, wy + wh + 3, 3 + rnd() * 5, rh - wh - rh * 0.16 - 3);
+    }
+  }
+  for (let i = 0; i < 6; i++) { // age blotches
+    x.fillStyle = 'rgba(42,38,32,' + (0.05 + rnd() * 0.08).toFixed(3) + ')';
+    x.beginPath(); x.arc(rnd() * W, rnd() * H, 5 + rnd() * 16, 0, 7); x.fill();
+  }
+}
+
+function facadeTex(base, seed) {
+  const key = base + '|' + seed;
+  let t = texCache.get(key);
+  if (t) return t;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  paintFacade(c, base, seed);
+  t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  texCache.set(key, t);
+  return t;
+}
+
 function facadeMat(w, h, base) {
   const key = Math.round(w) + '|' + Math.round(h) + '|' + base;
   let m = facadeCache.get(key);
   if (m) return m;
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-  const x = c.getContext('2d');
-  x.fillStyle = base; x.fillRect(0, 0, 128, 128);
-  for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
-    x.fillStyle = Math.random() < 0.28 ? 'rgba(255,236,170,0.92)' : 'rgba(28,36,46,0.85)';
-    x.fillRect(12 + col * 30, 10 + r * 30, 18, 20);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(Math.max(1, Math.round(w / 9)), Math.max(1, Math.round(h / 9)));
+  const t = facadeTex(base, 7).clone(); t.needsUpdate = true;
+  t.repeat.set(Math.max(1, Math.round(w / 11)), Math.max(1, Math.round(h / 13)));
   m = new THREE.MeshLambertMaterial({ map: t });
   facadeCache.set(key, m);
   return m;
+}
+
+// Subtle grain multiplied over the roads and open ground.
+function noiseTex(brownish, seed) {
+  const key = 'n' + brownish + '|' + seed;
+  let t = texCache.get(key);
+  if (t) return t;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const x = c.getContext('2d'), rnd = texRnd(seed);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 700; i++) {
+    x.fillStyle = 'rgba(' + (brownish ? '150,120,90' : '20,20,22') + ',' + (0.05 + rnd() * 0.13).toFixed(3) + ')';
+    x.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 2, 1 + rnd() * 2);
+  }
+  t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  texCache.set(key, t);
+  return t;
+}
+
+function groundMat() {
+  const t = noiseTex(true, 9).clone(); t.needsUpdate = true;
+  t.repeat.set(160, 160);
+  return new THREE.MeshLambertMaterial({ color: 0x8a7f6a, map: t });
 }
 function signMat(text, bg, fg) {
   const key = text + bg + fg;
@@ -38,7 +102,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.7.5';
+import { CONFIG } from './config.js?v=0.8.0';
 
 const LANE = 3.2;
 
@@ -94,7 +158,7 @@ export class World {
     this.center = { x: (e.minx + e.maxx) / 2, z: (e.minz + e.maxz) / 2 };
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(e.maxx - e.minx + 500, e.maxz - e.minz + 500),
-      new THREE.MeshLambertMaterial({ color: 0x8a7f6a }));
+      groundMat());
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(this.center.x, -0.05, this.center.z);
     this.group.add(ground);
@@ -113,7 +177,7 @@ export class World {
 
   // Roads as one merged BufferGeometry: a quad per segment, width by class.
   buildRoadMesh(roads) {
-    const pos = [], col = [];
+    const pos = [], col = [], uv = [];
     const cRoad = new THREE.Color(0x3c3c40), cFoot = new THREE.Color(0x9d968a);
     const widths = this.osm.widths;
     const quad = (x1, z1, x2, z2, w, color) => {
@@ -123,6 +187,8 @@ export class World {
       // two triangles: p1a p1b p2b, p1a p2b p2a
       pos.push(x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x2 - nx, y, z2 - nz);
       pos.push(x1 + nx, y, z1 + nz, x2 - nx, y, z2 - nz, x2 + nx, y, z2 + nz);
+      for (const q of [[x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x2 - nx, z2 - nz], [x1 + nx, z1 + nz], [x2 - nx, z2 - nz], [x2 + nx, z2 + nz]])
+        uv.push(q[0] / 7, q[1] / 7); // world-planar mapping, seamless across segments
       for (let k = 0; k < 6; k++) col.push(color.r, color.g, color.b);
     };
     for (const w of roads) {
@@ -136,8 +202,9 @@ export class World {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
-    this.group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    this.group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: noiseTex(false, 3) })));
   }
 
   buildRail(rails) {
@@ -261,14 +328,35 @@ export class World {
   }
 
   buildInstanced(items) {
-    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), items.length);
+    const VARIANTS = ['#d9c9a8', '#cfe0d8', '#e8d8b0', '#d8c8c0', '#bcd0dc', '#dfc2b0'];
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const roofMat = new THREE.MeshLambertMaterial({ color: 0x8f8a80 });
     const m4 = new THREE.Matrix4(), col = new THREE.Color();
+    // Bucket by facade variant and texture repeat so window scale stays true
+    // per building; each bucket is one instanced draw call.
+    const rx = w => Math.max(1, Math.round(w / 11)), ry = h => Math.max(1, Math.round(h / 13));
+    const buckets = new Map();
     items.forEach((b, i) => {
-      m4.compose(new THREE.Vector3(b.x, b.h / 2, b.z), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d));
-      inst.setMatrixAt(i, m4); inst.setColorAt(i, col.setHex(b.color));
+      const v = (i * 7 + Math.round(b.w) + Math.round(b.h)) % VARIANTS.length;
+      const k = v + ':' + rx(b.w) + ':' + ry(b.h);
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(b);
       this.addCollider({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, h: b.h });
     });
-    this.group.add(inst);
+    for (const [k, list] of buckets) {
+      const parts = k.split(':'), v = +parts[0], mx = +parts[1], my = +parts[2];
+      const t = facadeTex(VARIANTS[v], v * 131 + 17).clone(); t.needsUpdate = true;
+      t.repeat.set(mx, my);
+      const side = new THREE.MeshLambertMaterial({ map: t });
+      const inst = new THREE.InstancedMesh(box, [side, side, roofMat, roofMat, side, side], list.length);
+      list.forEach((b, i) => {
+        m4.compose(new THREE.Vector3(b.x, b.h / 2, b.z), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d));
+        inst.setMatrixAt(i, m4);
+        const j = 0.9 + (((i * 2654435761 + v * 97) >>> 0) % 256) / 256 * 0.16; // gentle per-building brightness jitter
+        inst.setColorAt(i, col.setRGB(j, j, j));
+      });
+      this.group.add(inst);
+    }
     // rooftop water tanks: the Indian skyline detail
     const tanks = [];
     items.forEach((b, i) => { if (b.h >= 12) tanks.push({ x: b.x + ((i % 3) - 1) * 2.4, z: b.z, h: b.h, blue: i % 4 === 0 }); });
@@ -279,6 +367,30 @@ export class World {
         t.setMatrixAt(i, m4); t.setColorAt(i, col.setHex(b.blue ? 0x2a5a8a : 0x181a1f));
       });
       this.group.add(t);
+    }
+    // rooftop clutter: AC units and dishes finish the lived-in skyline
+    const acs = [], dishes = [];
+    items.forEach((b, i) => {
+      if (b.h < 8) return;
+      for (let k = 0; k < 1 + (i % 3); k++)
+        acs.push({ x: b.x + (((i * 7 + k * 11) % 5) - 2) * b.w / 4.5, z: b.z + (((i * 3 + k * 7) % 5) - 2) * b.d / 4.5, h: b.h, rust: (i + k) % 7 === 0 });
+      if (b.h >= 10 && i % 3 === 0) dishes.push({ x: b.x + b.w / 4, z: b.z - b.d / 4, h: b.h });
+    });
+    if (acs.length) {
+      const a = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.5, 0.6), new THREE.MeshLambertMaterial(), acs.length);
+      acs.forEach((p, i) => {
+        m4.compose(new THREE.Vector3(p.x, p.h + 0.25, p.z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+        a.setMatrixAt(i, m4); a.setColorAt(i, col.setHex(p.rust ? 0x9a6a4a : 0xdadad2));
+      });
+      this.group.add(a);
+    }
+    if (dishes.length) {
+      const d = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.1, 0.28, 8), new THREE.MeshLambertMaterial({ color: 0xcfd2d6 }), dishes.length);
+      dishes.forEach((p, i) => {
+        m4.compose(new THREE.Vector3(p.x, p.h + 0.45, p.z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+        d.setMatrixAt(i, m4);
+      });
+      this.group.add(d);
     }
   }
 
@@ -585,7 +697,7 @@ export class World {
       const m = new THREE.Mesh(new THREE.BoxGeometry(R, 0.1, W), mat); m.position.set(rc(i), 0, 0); this.group.add(m);
       const m2 = new THREE.Mesh(new THREE.BoxGeometry(W, 0.1, R), mat); m2.position.set(0, 0, rc(i)); this.group.add(m2);
     }
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 400, W + 400), new THREE.MeshLambertMaterial({ color: 0x8a7f6a }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 400, W + 400), groundMat());
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; this.group.add(ground);
     this.station = { x: 0, z: 62 };
     this.LANDMARKS = { station: { x: 0, z: 50 }, chai: { x: 16, z: 50 } };
