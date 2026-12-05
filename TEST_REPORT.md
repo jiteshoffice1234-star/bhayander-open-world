@@ -128,3 +128,8 @@ NOTE (not verified visually): E-key talk on a real pedestrian; activity poses in
 ## 2026-12-05 ~18:00 IST — v0.9.6 (Phase G6 vehicles and traffic)
 PASS: ?v=0.9.6&debug=1 → NEW GAME: boot clean, no console errors, world + HUD + parked line render.
 NOTE (not verified visually): indicator blink on a turning car; brake-light flare at a red light; signal pole lamp flip; auto stand placement. Audio (horns) verified in code only.
+## G7 test report (2026-12-05, 7:45 PM IST)
+- v0.9.7 live check: index serves main.js?v=0.9.7, missions.js serves the new chain (9/9 marker strings).
+- Browser boot at ?v=0.9.7&debug=1: menu clean, NEW GAME -> world boots, console clean except the known benign Three.js double-import warning. FINDING: objective showed "Free roam", not the welcome mission - begin() was never wired and the boot emit overwrote it.
+- Fix commit c90649c -> v0.9.8: resume() on boot. Re-verified live: curl shows main.js?v=0.9.8 and resume() served; fresh NEW GAME screenshot shows OBJECTIVE: "Walk to the chai stall near Bhayandar station and press E" with the gold mission marker pillar visible by the chai stall. Chain start confirmed.
+- Not verified on this pass (in-game playthrough): completing missions by walking the chain, KO counting feedback, night-gate toast, story-complete state. These need a play session; structure and boot are verified.

@@ -122,3 +122,9 @@ Shipped (commit df5396b):
 - Parked rotation: the station parking line slowly re-skins (a slot becomes a different vehicle type and paint).
 Verification (live, browser): ?v=0.9.6&debug=1 boots clean, NEW GAME runs with no console errors, HUD and debug counters live, parked line renders.
 Honest gaps: indicators/brake lights/signals not yet captured in a still frame (they need a camera on a junction at a light change); horn audio cannot be heard through the automation browser - verified by code and wiring, needs Jitesh's ears.
+## 2026-12-05, 7:45 PM IST - Phase G7 missions and narrative (v0.9.7 -> v0.9.8)
+- 8 new story missions appended after First Ride, completing a 10-mission chain: A Local Delivery I/II (market pickup to hospital drop), The Garage (talk to Salam), The Missing Vehicle (police report), The Missing Vehicle II (recovery ride back to the garage), A Neighbourhood Dispute (scatter 2 rowdies, new ped-down knockout event from traffic), An Unusual Assignment (night-gated drive to the flat), A Night-time Chase (night-gated race to the west-side petrol pump, story finale).
+- Night gates: night-gated missions only complete after dark (t >= 0.79 or t < 0.25); a throttled toast hints to come back after dark.
+- Mission counter in the pass toast (3/10 style); story-complete state with its own objective and toast after the finale.
+- Bug found and fixed while verifying: nothing ever called missions.begin(), and the boot path emitted a "Free roam" objective that overwrote the chain, so story missions never started. Added Missions.resume() called on every boot: fresh games start at Welcome to Bhayander, continued games restore the mission matching the saved storyIndex, completed games get the free-roam objective. (commit c90649c, v0.9.8)
+- Menu footer version string corrected to v0.9.8.
