@@ -5,8 +5,8 @@ import { Input, IS_TOUCH } from './core/input.js?v=0.9.4';
 import { TouchControls } from './touch.js?v=0.9.4';
 import { Bus } from './core/bus.js?v=0.9.4';
 import { Save } from './core/save.js?v=0.9.4';
-import { World } from './world.js?v=0.10.3';
-import { fetchCityLayers } from './mapdata.js?v=0.10.3';
+import { World } from './world.js?v=0.10.4';
+import { fetchCityLayers } from './mapdata.js?v=0.10.4';
 import { Player } from './player.js?v=0.9.4';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 import { LifeSystems } from './life.js?v=0.9.4';
@@ -18,7 +18,7 @@ import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
 import { Audio } from './audio.js?v=0.9.9';
-import { Interiors } from './interiors.js?v=0.10.3';
+import { Interiors } from './interiors.js?v=0.10.4';
 
 const $ = id => document.getElementById(id);
 

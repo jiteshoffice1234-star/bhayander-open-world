@@ -68,7 +68,11 @@ export class HUD {
         this.gpsEl.textContent = 'GPS \u2192 ' + this.dest.name + ' \u00b7 ' + d + ' m';
       } else this.gpsEl.style.display = 'none';
     }
-    this.drawMinimap(player, vehicle);
+    // Phase M4 perf: the minimap used to repaint every frame (roads + route +
+    // landmarks on a 2D canvas 60x a second). Repaint at ~10 Hz instead, and
+    // immediately when a marker the player set changes.
+    if (this._miniSkip === undefined) { this._miniSkip = 0; this._miniDirty = true; }
+    if (this._miniDirty || ++this._miniSkip >= 6) { this._miniSkip = 0; this._miniDirty = false; this.drawMinimap(player, vehicle); }
   }
   drawMinimap(player, vehicle) {
     const c = this.el.mini, g = c.getContext('2d');
@@ -127,7 +131,7 @@ export class HUD {
     g.fillStyle = '#66ddff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill();
     g.restore();
   }
-  setTarget(t) { this._target = t; }
+  setTarget(t) { this._target = t; this._miniDirty = true; }
   nearestNode(x, z) {
     let best = -1, bd = Infinity;
     const N = this.world.nodes || [];
@@ -138,6 +142,7 @@ export class HUD {
     return best;
   }
   setDestinationPoi(poi, pos) {
+    this._miniDirty = true;
     const W = this.world;
     const start = this.nearestNode(pos.x, pos.z), goal = this.nearestNode(poi.x, poi.z);
     if (start < 0 || goal < 0) return false;
@@ -183,6 +188,7 @@ export class HUD {
     else this.showToast('GPS: no road route to ' + pick.p.name);
   }
   clearDestination() {
+    this._miniDirty = true;
     if (this.dest || this.destList) {
       this.route = null; this.dest = null; this.destList = null;
       this.showToast('GPS cleared');
