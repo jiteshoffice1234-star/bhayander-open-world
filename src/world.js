@@ -38,7 +38,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.5.6';
+import { CONFIG } from './config.js?v=0.5.7';
 
 const LANE = 3.2;
 
@@ -86,6 +86,7 @@ export class World {
   // ---------- OSM world ----------
   buildOsm() {
     const d = this.osm, N = d.nodes;
+    this.roadsData = d.roads;
     this.nodes = [];
     for (let i = 0; i < N.length; i += 2) this.nodes.push({ x: N[i], z: N[i + 1] });
     this.extents = d.extents;
@@ -107,6 +108,7 @@ export class World {
     this.buildLifePOIs();
     this.buildPedPaths();
     this.buildMinimapData(d.roads);
+    this.buildScenery();
   }
 
   // Roads as one merged BufferGeometry: a quad per segment, width by class.
@@ -267,6 +269,17 @@ export class World {
       this.addCollider({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, h: b.h });
     });
     this.group.add(inst);
+    // rooftop water tanks: the Indian skyline detail
+    const tanks = [];
+    items.forEach((b, i) => { if (b.h >= 12) tanks.push({ x: b.x + ((i % 3) - 1) * 2.4, z: b.z, h: b.h, blue: i % 4 === 0 }); });
+    if (tanks.length) {
+      const t = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.95, 0.95, 1.6, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }), tanks.length);
+      tanks.forEach((b, i) => {
+        m4.compose(new THREE.Vector3(b.x, b.h + 0.8, b.z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+        t.setMatrixAt(i, m4); t.setColorAt(i, col.setHex(b.blue ? 0x2a5a8a : 0x181a1f));
+      });
+      this.group.add(t);
+    }
   }
 
   buildStation() {
@@ -425,6 +438,109 @@ export class World {
       }
     }
     this.mapRoads = out;
+  }
+
+
+  buildScenery() {
+    // street lights, trees, palms and zebra crossings: instanced scenery
+    const stn = this.osm.station, widths = this.osm.widths;
+    const lamps = [], trees = [], palms = [];
+    let seed = 7777;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (const w of this.roadsData) {
+      if (w[0] === 5) continue;
+      const wd = widths[w[0]] || 8;
+      let side = 1;
+      for (let i = 1; i < w.length; i++) {
+        const a = this.nodes[w[i]], b = this.nodes[Math.min(i + 1, w.length - 1)];
+        let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1;
+        dx /= l; dz /= l;
+        const ox = -dz * side, oz = dx * side, off = wd / 2 + 2.2;
+        if (w[0] <= 2 && lamps.length < 420) lamps.push({ x: a.x + ox * off, z: a.z + oz * off, tx: -ox, tz: -oz });
+        if (i % 2 === 0 && trees.length < 700 && rnd() < 0.5 && Math.hypot(a.x - stn.x, a.z - stn.z) > 30) {
+          const spot = { x: a.x + ox * (off + 1.4), z: a.z + oz * (off + 1.4) };
+          if (!this.colliders.some(c => spot.x > c.minX - 1 && spot.x < c.maxX + 1 && spot.z > c.minZ - 1 && spot.z < c.maxZ + 1)) {
+            ((w[0] <= 1 && rnd() < 0.28) ? palms : trees).push(spot);
+          }
+        }
+        side *= -1;
+      }
+    }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
+    const place = (im, i, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => {
+      q.setFromEuler(e.set(0, ry, 0)); m4.compose(pos.set(x, y, z), q, sc.set(sx, sy, sz)); im.setMatrixAt(i, m4);
+    };
+    const mkInst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(n, 1)); im.frustumCulled = false; this.group.add(im); return im; };
+
+    // street lights: pole, arm, head and a glow cone that appears at night
+    this.lampHeadMat = new THREE.MeshBasicMaterial({ color: 0x6b6b60 });
+    const poles = mkInst(new THREE.CylinderGeometry(0.08, 0.13, 5.4, 6), new THREE.MeshLambertMaterial({ color: 0x5a6068 }), lamps.length);
+    const arms = mkInst(new THREE.BoxGeometry(0.1, 0.1, 1.7), poles.material, lamps.length);
+    const heads = mkInst(new THREE.BoxGeometry(0.5, 0.16, 0.8), this.lampHeadMat, lamps.length);
+    this.lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const cones = mkInst(new THREE.ConeGeometry(2.1, 6.0, 12, 1, true), this.lampGlowMat, lamps.length);
+    this.lampGlowMesh = cones; cones.visible = false;
+    lamps.forEach((p, i) => {
+      place(poles, i, p.x, 2.7, p.z);
+      place(arms, i, p.x + p.tx * 0.8, 5.25, p.z + p.tz * 0.8, Math.atan2(p.tx, p.tz));
+      place(heads, i, p.x + p.tx * 1.45, 5.2, p.z + p.tz * 1.45, Math.atan2(p.tx, p.tz));
+      place(cones, i, p.x + p.tx * 1.45, 2.2, p.z + p.tz * 1.45);
+    });
+
+    // trees: two canopy blobs with varied greens; palms on the main roads
+    const greens = [0x2f7a3d, 0x3c8f4a, 0x27682f, 0x4a9a55];
+    const trunks = mkInst(new THREE.CylinderGeometry(0.16, 0.26, 2.8, 6), new THREE.MeshLambertMaterial({ color: 0x6b4a2e }), trees.length);
+    const cans = mkInst(new THREE.IcosahedronGeometry(1.5, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.length * 2);
+    trees.forEach((p, i) => {
+      place(trunks, i, p.x, 1.4, p.z);
+      const c = new THREE.Color(greens[i % 4]);
+      place(cans, i * 2, p.x, 3.3, p.z, rnd() * 3, 1.55, 1.2, 1.55); cans.setColorAt(i * 2, c);
+      place(cans, i * 2 + 1, p.x + 0.9, 4.1, p.z + 0.4, rnd() * 3, 0.9, 0.75, 0.9); cans.setColorAt(i * 2 + 1, c.clone().multiplyScalar(0.85));
+    });
+    const frondGeo = new THREE.PlaneGeometry(0.5, 2.6); frondGeo.translate(0, 1.3, 0);
+    const pTrunks = mkInst(new THREE.CylinderGeometry(0.1, 0.19, 4.6, 6), new THREE.MeshLambertMaterial({ color: 0x8a6a44 }), palms.length);
+    const fronds = mkInst(frondGeo, new THREE.MeshLambertMaterial({ color: 0x3f8f4e, side: THREE.DoubleSide }), palms.length * 7);
+    const qx = new THREE.Quaternion(), qy = new THREE.Quaternion(), axis = new THREE.Vector3();
+    palms.forEach((p, i) => {
+      place(pTrunks, i, p.x, 2.3, p.z);
+      for (let fr = 0; fr < 7; fr++) {
+        const ang = (fr / 7) * Math.PI * 2 + (i % 3) * 0.35;
+        qy.setFromAxisAngle(axis.set(0, 1, 0), ang);
+        qx.setFromAxisAngle(axis.set(1, 0, 0), 1.15 + (fr % 2) * 0.2);
+        q.copy(qy).multiply(qx);
+        m4.compose(pos.set(p.x, 4.4, p.z), q, sc.set(1, 1, 1));
+        fronds.setMatrixAt(i * 7 + fr, m4);
+      }
+    });
+
+    // zebra crossings at junctions around the station
+    const stripes = [];
+    for (const [n, eis] of this.adj) {
+      if (eis.length < 3) continue;
+      const nd = this.nodes[n];
+      if (Math.hypot(nd.x - stn.x, nd.z - stn.z) > 300) continue;
+      const done = new Set();
+      for (const ei of eis) {
+        if (done.has(ei)) continue; done.add(ei);
+        const ed = this.edges[ei]; if (!ed) continue;
+        const ref = ed.a === n ? this.nodes[ed.b] : this.nodes[ed.a];
+        if (!ref) continue;
+        let dx = ref.x - nd.x, dz = ref.z - nd.z; const l = Math.hypot(dx, dz) || 1;
+        dx /= l; dz /= l;
+        const px = -dz, pz = dx, wd = ed.width || 8;
+        const cx = nd.x + dx * (wd / 2 + 1.6), cz = nd.z + dz * (wd / 2 + 1.6);
+        for (let sI = -2; sI <= 2; sI++) stripes.push({ x: cx + px * sI * 1.15, z: cz + pz * sI * 1.15, ry: Math.atan2(px, pz), len: wd * 0.68 });
+      }
+    }
+    const strip = mkInst(new THREE.BoxGeometry(1, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0xd9d8d2 }), stripes.length);
+    stripes.forEach((sp, i) => place(strip, i, sp.x, 0.05, sp.z, sp.ry, 0.85, 1, sp.len));
+  }
+
+  setNight(n) {
+    if (this._night === n) return;
+    this._night = n;
+    if (this.lampHeadMat) this.lampHeadMat.color.setHex(n ? 0xffe2a0 : 0x6b6b60);
+    if (this.lampGlowMesh) this.lampGlowMesh.visible = n;
   }
 
   update(dt) {

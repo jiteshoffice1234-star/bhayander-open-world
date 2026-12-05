@@ -56,7 +56,11 @@ export const PED_PALETTES = [
   { skin: '#d7a97c', shirt: '#e0b93b', pants: '#46403a', hair: '#181410' },
   { skin: '#8a5a35', shirt: '#7a4f9e', pants: '#2e3138', hair: '#100d09' },
   { skin: '#c6956b', shirt: '#cfd6dd', pants: '#33383f', hair: '#241a12' },
-  { skin: '#b9855c', shirt: '#d46a9e', pants: '#3a3f46', hair: '#0f0c08' }
+  { skin: '#b9855c', shirt: '#d46a9e', pants: '#3a3f46', hair: '#0f0c08' },
+  { skin: '#c6956b', shirt: '#d94f8f', saree: '#d94f8f', hair: '#14100c', female: true },
+  { skin: '#a97248', shirt: '#2aa189', saree: '#2aa189', hair: '#0f0c08', female: true },
+  { skin: '#d7a97c', shirt: '#e07a2a', saree: '#e07a2a', hair: '#181410', female: true },
+  { skin: '#b9855c', shirt: '#4f6fd9', saree: '#4f6fd9', hair: '#100d09', female: true }
 ];
 
 // Builds an articulated human ~1.8 m tall, feet at y=0, facing +z.
@@ -72,7 +76,10 @@ export function makeHuman(opts = {}) {
   const head = new THREE.Mesh(geo(0.27, 0.3, 0.27), [skinMat, skinMat, mat(hair), skinMat, new THREE.MeshLambertMaterial({ map: faceTex(skin, style) }), skinMat]);
   head.position.y = 1.62; group.add(head);
   const hairTop = new THREE.Mesh(geo(0.29, 0.09, 0.29), mat(hair)); hairTop.position.y = 1.8; group.add(hairTop);
-  const hairBack = new THREE.Mesh(geo(0.29, 0.2, 0.06), mat(hair)); hairBack.position.set(0, 1.68, -0.13); group.add(hairBack);
+  const female = !!opts.female;
+  const lowerMat = mat(opts.saree || pants);
+  const hairBack = new THREE.Mesh(female ? geo(0.32, 0.44, 0.08) : geo(0.29, 0.2, 0.06), mat(hair));
+  hairBack.position.set(0, female ? 1.52 : 1.68, -0.14); group.add(hairBack);
   const torso = new THREE.Mesh(geo(0.46, 0.62, 0.28), shirtMat); torso.position.y = 1.1; group.add(torso);
   const mkArm = (sx) => {
     const pivot = new THREE.Group(); pivot.position.set(sx * 0.29, 1.34, 0);
@@ -86,7 +93,14 @@ export function makeHuman(opts = {}) {
     const shoe = new THREE.Mesh(geo(0.16, 0.09, 0.28), mat('#1a1c20')); shoe.position.set(0, -0.81, 0.05); pivot.add(shoe);
     group.add(pivot); return pivot;
   };
-  const armL = mkArm(-1), armR = mkArm(1), legL = mkLeg(-1), legR = mkLeg(1);
+  const armL = mkArm(-1), armR = mkArm(1);
+  let legL = null, legR = null;
+  if (female) {
+    // saree: one flared skirt instead of swinging legs, small shoes beneath
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.38, 0.85, 8), lowerMat);
+    skirt.position.y = 0.44; group.add(skirt);
+    for (const sx of [-1, 1]) { const shoe = new THREE.Mesh(geo(0.16, 0.09, 0.28), mat('#1a1c20')); shoe.position.set(sx * 0.12, 0.05, 0.03); group.add(shoe); }
+  } else { legL = mkLeg(-1); legR = mkLeg(1); }
   return { group, parts: { armL, armR, legL, legR, torso, head } };
 }
 
@@ -98,7 +112,7 @@ export function animateHuman(h, t, speed) {
     const amp = run ? 0.9 : 0.5;
     const phase = t * (run ? 11 : 7.5);
     const s = Math.sin(phase);
-    p.legL.rotation.x = s * amp; p.legR.rotation.x = -s * amp;
+    if (p.legL) { p.legL.rotation.x = s * amp; p.legR.rotation.x = -s * amp; }
     if (run) { p.armL.rotation.x = (-s - 0.9) * 0.9; p.armR.rotation.x = (s - 0.9) * 0.9; }
     else { p.armL.rotation.x = -s * amp * 0.8; p.armR.rotation.x = s * amp * 0.8; }
     p.torso.rotation.x = run ? 0.15 : 0.05;

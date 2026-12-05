@@ -1,9 +1,9 @@
 // Living-city AI: traffic driving the real OSM road graph (left-hand traffic),
 // pedestrians on footpaths, a wanted system and police pursuit.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.6';
-import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.5.6';
-import { Vehicle } from './vehicle.js?v=0.5.6';
+import { CONFIG } from './config.js?v=0.5.7';
+import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.5.7';
+import { Vehicle } from './vehicle.js?v=0.5.7';
 
 export class Traffic {
   constructor(scene, world, bus) {
@@ -23,8 +23,13 @@ export class Traffic {
     });
     const pool = near.length >= 12 ? near : edges;
     const types = ['hatch', 'sedan', 'suv', 'rickshaw', 'scooter', 'bike', 'bus'];
+    const PAINTS = [0xb8352f, 0x2f6f8f, 0xd9d5cd, 0x33363c, 0x3f7a45, 0xc8a23a, 0x7a4f9e, 0xe07a4a];
     for (let n = 0; n < count; n++) {
-      const car = new Vehicle(this.scene, types[n % types.length], 0, 0);
+      const type = types[n % types.length];
+      const carLike = type === 'hatch' || type === 'sedan' || type === 'suv';
+      const taxi = type === 'sedan' && Math.random() < 0.3;
+      const paint = taxi ? 0x15171c : (carLike && Math.random() < 0.75 ? PAINTS[n % PAINTS.length] : 0);
+      const car = new Vehicle(this.scene, type, 0, 0, 0, paint, taxi);
       this.resetOnEdge(car);
       this.cars.push(car);
     }

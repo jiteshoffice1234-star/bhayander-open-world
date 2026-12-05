@@ -1,7 +1,7 @@
 // Drivable vehicles: arcade kinematic physics tuned for low-end hardware.
 // India drives on the left; turning and collision reflect that.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.6';
+import { CONFIG } from './config.js?v=0.5.7';
 
 export const VEHICLE_TYPES = {
   hatch: { name: 'Maruti-style hatchback', maxFwd: 30, accel: 11, color: 0xdd4444, len: 3.6, wid: 1.6, h: 1.4 },
@@ -15,7 +15,8 @@ export const VEHICLE_TYPES = {
 };
 
 export class Vehicle {
-  constructor(scene, type, x, z, heading = 0) {
+  constructor(scene, type, x, z, heading = 0, paint = 0, taxi = false) {
+    this.paint = paint; this.taxi = taxi;
     this.type = type; this.spec = VEHICLE_TYPES[type];
     this.pos = new THREE.Vector3(x, 0, z);
     this.heading = heading; this.speed = 0; this.steerVis = 0;
@@ -28,7 +29,7 @@ export class Vehicle {
 
   buildMesh() {
     const g = new THREE.Group(); const s = this.spec;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(s.wid, s.h * 0.55, s.len), new THREE.MeshLambertMaterial({ color: s.color }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(s.wid, s.h * 0.55, s.len), new THREE.MeshLambertMaterial({ color: this.paint || s.color }));
     body.position.y = s.h * 0.5; g.add(body);
     if (this.type !== 'bike' && this.type !== 'scooter') {
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(s.wid * 0.9, s.h * 0.4, s.len * 0.5), new THREE.MeshLambertMaterial({ color: 0x222831 }));
@@ -50,6 +51,21 @@ export class Vehicle {
       }
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7), new THREE.MeshLambertMaterial({ color: 0x555555 }));
       bar.position.set(0, s.h * 0.9, 0.5); bar.rotation.x = Math.PI / 2.4; g.add(bar);
+      if (this.type === 'scooter') {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(s.wid * 0.85, s.h * 0.3, s.len * 0.75), new THREE.MeshLambertMaterial({ color: this.paint || s.color }));
+        deck.position.set(0, s.h * 0.45, 0); g.add(deck);
+        const shield = new THREE.Mesh(new THREE.BoxGeometry(s.wid * 0.8, s.h * 0.5, 0.08), new THREE.MeshLambertMaterial({ color: this.paint || s.color }));
+        shield.position.set(0, s.h * 0.62, s.len * 0.3); g.add(shield);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.55), new THREE.MeshLambertMaterial({ color: 0x22242a }));
+        seat.position.set(0, s.h * 0.72, -0.15); g.add(seat);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
+        lamp.position.set(0, s.h * 0.75, s.len * 0.42); g.add(lamp);
+      } else {
+        const tankM = new THREE.Mesh(new THREE.BoxGeometry(s.wid * 0.5, s.h * 0.28, s.len * 0.4), new THREE.MeshLambertMaterial({ color: this.paint || s.color }));
+        tankM.position.set(0, s.h * 0.62, 0.1); g.add(tankM);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.6), new THREE.MeshLambertMaterial({ color: 0x22242a }));
+        seat.position.set(0, s.h * 0.6, -0.3); g.add(seat);
+      }
     }
     // head/tail lights
     const hl = new THREE.MeshBasicMaterial({ color: 0xfff2c0 }), tl = new THREE.MeshBasicMaterial({ color: 0xdd2222 });
@@ -60,6 +76,10 @@ export class Vehicle {
       t.position.set(sx * s.wid * 0.32, s.h * 0.55, -s.len / 2 - 0.02); g.add(t);
     }
     this.headlights = hl;
+    if (this.taxi) {
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 0.45), new THREE.MeshLambertMaterial({ color: 0xf5c518 }));
+      sign.position.set(0, s.h * 1.02, s.len * 0.1); g.add(sign);
+    }
     if (this.type === 'police') {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 0.4), new THREE.MeshBasicMaterial({ color: 0xff3344 }));
       bar.position.set(0, s.h * 1.3, 0); g.add(bar); this.siren = bar;
