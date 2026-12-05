@@ -1,9 +1,9 @@
 // Living-city AI: traffic driving the real OSM road graph (left-hand traffic),
 // pedestrians on footpaths, a wanted system and police pursuit.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.9';
-import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.5.9';
-import { Vehicle } from './vehicle.js?v=0.5.9';
+import { CONFIG } from './config.js?v=0.6.0';
+import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.6.0';
+import { Vehicle } from './vehicle.js?v=0.6.0';
 
 export class Traffic {
   constructor(scene, world, bus) {
@@ -86,6 +86,12 @@ export class Traffic {
     this.wanted = Math.min(5, this.wanted + stars);
     this.wantedTimer = CONFIG.wanted.decaySeconds;
     this.bus.emit('wanted', this.wanted);
+  }
+
+  setNight(n) {
+    for (const c of this.cars) c.setNight?.(n);
+    for (const c of this.police) c.setNight?.(n);
+    for (const c of this.rbCars || []) c.setNight?.(n);
   }
 
   update(dt, player, playerVehicle) {

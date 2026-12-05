@@ -38,7 +38,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.5.9';
+import { CONFIG } from './config.js?v=0.6.0';
 
 const LANE = 3.2;
 
@@ -534,6 +534,23 @@ export class World {
     }
     const strip = mkInst(new THREE.BoxGeometry(1, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0xd9d8d2 }), stripes.length);
     stripes.forEach((sp, i) => place(strip, i, sp.x, 0.05, sp.z, sp.ry, 0.85, 1, sp.len));
+
+    // dashed centre lines on the main roads
+    const dashes = [];
+    for (const w of this.roadsData) {
+      if (w[0] > 1) continue;
+      for (let i = 1; i < w.length - 1; i += 2) {
+        const a = this.nodes[w[i]], b = this.nodes[w[i + 1]];
+        if (!a || !b) continue;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        dashes.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, ry: Math.atan2(dx, dz) });
+        if (dashes.length > 2200) break;
+      }
+      if (dashes.length > 2200) break;
+    }
+    const dash = mkInst(new THREE.BoxGeometry(1, 0.04, 1), new THREE.MeshBasicMaterial({ color: 0xd8d8d2 }), dashes.length);
+    dashes.forEach((d, i) => place(dash, i, d.x, 0.05, d.z, d.ry, 0.32, 1, 2.6));
+    this.sceneryCounts = { lamps: lamps.length, trees: trees.length, palms: palms.length, stripes: stripes.length, dashes: dashes.length };
   }
 
   setNight(n) {

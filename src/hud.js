@@ -1,5 +1,5 @@
 // HUD: money, stars, health, speed, objective, prompts, minimap + big map.
-import { CONFIG } from './config.js?v=0.5.9';
+import { CONFIG } from './config.js?v=0.6.0';
 
 export class HUD {
   constructor(world, bus) {
@@ -14,6 +14,10 @@ export class HUD {
       fuel: document.getElementById('hud-fuel'), fuelFill: document.getElementById('hud-fuel-fill'),
       mini: document.getElementById('minimap'), big: document.getElementById('bigmap')
     };
+    // day/night clock readout
+    this.clockEl = document.createElement('div');
+    this.clockEl.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);color:#fff;font:700 15px system-ui;letter-spacing:1px;background:rgba(0,0,0,.45);padding:5px 14px;border-radius:16px;z-index:20;';
+    document.body.appendChild(this.clockEl);
     this.bus.on('money', amt => { this.money += amt; this.bus.emit('money-changed', this.money); });
     this.bus.on('wanted', w => this.wanted = w);
     this.bus.on('objective', t => this.el.objective.textContent = t ? 'OBJECTIVE: ' + t : '');
@@ -37,6 +41,11 @@ export class HUD {
     el.classList.toggle('shown', !!title);
   }
   update(player, vehicle, daynight) {
+    if (this.clockEl) {
+      const h24 = Math.floor(daynight.hour), mn = Math.floor((daynight.hour - h24) * 60);
+      const ampm = h24 < 12 ? 'AM' : 'PM';
+      this.clockEl.textContent = (h24 % 12 || 12) + ':' + String(mn).padStart(2, '0') + ' ' + ampm;
+    }
     this.el.money.textContent = '₹ ' + this.money.toLocaleString('en-IN');
     this.el.stars.textContent = '★'.repeat(this.wanted) + '☆'.repeat(5 - this.wanted);
     this.el.health.style.width = this.health + '%';

@@ -1,19 +1,19 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.9';
-import { Input } from './core/input.js?v=0.5.9';
-import { Bus } from './core/bus.js?v=0.5.9';
-import { Save } from './core/save.js?v=0.5.9';
-import { World } from './world.js?v=0.5.9';
-import { Player } from './player.js?v=0.5.9';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.5.9';
-import { LifeSystems } from './life.js?v=0.5.9';
-import { Traffic } from './traffic.js?v=0.5.9';
-import { DayNight } from './daynight.js?v=0.5.9';
-import { Missions } from './missions.js?v=0.5.9';
-import { HUD } from './hud.js?v=0.5.9';
-import { UI } from './ui.js?v=0.5.9';
-import { Audio } from './audio.js?v=0.5.9';
+import { CONFIG } from './config.js?v=0.6.0';
+import { Input } from './core/input.js?v=0.6.0';
+import { Bus } from './core/bus.js?v=0.6.0';
+import { Save } from './core/save.js?v=0.6.0';
+import { World } from './world.js?v=0.6.0';
+import { Player } from './player.js?v=0.6.0';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.6.0';
+import { LifeSystems } from './life.js?v=0.6.0';
+import { Traffic } from './traffic.js?v=0.6.0';
+import { DayNight } from './daynight.js?v=0.6.0';
+import { Missions } from './missions.js?v=0.6.0';
+import { HUD } from './hud.js?v=0.6.0';
+import { UI } from './ui.js?v=0.6.0';
+import { Audio } from './audio.js?v=0.6.0';
 
 const $ = id => document.getElementById(id);
 
@@ -349,6 +349,8 @@ class Game {
         this.debugEl.textContent = 'pos ' + this.player.pos.x.toFixed(1) + ',' + this.player.pos.z.toFixed(1) +
           ' hdg ' + this.player.heading.toFixed(2) + ' want ' + this.traffic.wanted + ' ammo ' + this.ammo +
           ' ped ' + (nd < 0 ? 'none' : nd.toFixed(1) + 'm @' + np);
+        const scn = this.world.sceneryCounts;
+        if (scn) this.debugEl.textContent += ' | lamps ' + scn.lamps + ' trees ' + scn.trees + ' palms ' + scn.palms + ' zebra ' + scn.stripes + ' dash ' + scn.dashes;
       }
       this.player.tickRecovery(dt);
       if (this.player.health <= 0 && !this.dying) this.wasted();
@@ -356,6 +358,7 @@ class Game {
       this.world.update(dt);
       const dn = this.daynight.update(dt);
       this.world.setNight?.(dn.night);
+      this.traffic.setNight?.(dn.night);
       if (this._prevDayT !== undefined && this.daynight.t < this._prevDayT - 0.5) this.life.onNewDay();
       this._prevDayT = this.daynight.t;
       const veh = this.player.inVehicle;

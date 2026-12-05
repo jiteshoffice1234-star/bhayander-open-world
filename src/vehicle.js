@@ -1,7 +1,7 @@
 // Drivable vehicles: arcade kinematic physics tuned for low-end hardware.
 // India drives on the left; turning and collision reflect that.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.9';
+import { CONFIG } from './config.js?v=0.6.0';
 
 export const VEHICLE_TYPES = {
   hatch: { name: 'Maruti-style hatchback', maxFwd: 30, accel: 11, color: 0xdd4444, len: 3.6, wid: 1.6, h: 1.4 },
@@ -13,6 +13,11 @@ export const VEHICLE_TYPES = {
   bus: { name: 'BEST-style bus', maxFwd: 20, accel: 5, color: 0x8b2f2f, len: 10, wid: 2.4, h: 3.0 },
   police: { name: 'Police jeep', maxFwd: 33, accel: 12, color: 0x1c3f9c, len: 4.4, wid: 1.8, h: 1.7 }
 };
+
+// night headlight beams: apex at the lamp, cone fanning forward (+z)
+const BEAM_GEO = new THREE.ConeGeometry(0.75, 5.5, 10, 1, true);
+BEAM_GEO.translate(0, -2.75, 0);
+const BEAM_MAT = new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 
 export class Vehicle {
   constructor(scene, type, x, z, heading = 0, paint = 0, taxi = false) {
@@ -84,8 +89,20 @@ export class Vehicle {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 0.4), new THREE.MeshBasicMaterial({ color: 0xff3344 }));
       bar.position.set(0, s.h * 1.3, 0); g.add(bar); this.siren = bar;
     }
+    // night headlight beams
+    this.beams = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const b = new THREE.Mesh(BEAM_GEO, BEAM_MAT);
+      b.rotation.x = -Math.PI / 2;
+      b.position.set(sx * s.wid * 0.3, s.h * 0.5, s.len * 0.55);
+      this.beams.add(b);
+    }
+    this.beams.visible = false;
+    g.add(this.beams);
     return g;
   }
+
+  setNight(n) { this.beams.visible = !!n; }
 
   get forward() { return new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)); }
 
