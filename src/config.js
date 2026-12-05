@@ -1,6 +1,6 @@
 // Central tuning constants. Everything the game balances lives here.
 export const CONFIG = {
-  version: '0.7.2',
+  version: '0.7.3',
   // World grid: BLOCK x BLOCK city blocks separated by roads.
   grid: 10,           // blocks per side
   block: 62,          // block size in metres

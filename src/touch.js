@@ -1,7 +1,7 @@
 // Touch controls for phones/tablets: virtual joystick, action buttons,
 // drag-to-look, and the light performance profile. Desktop play is untouched;
 // add ?touch=1 on a desktop browser to preview the controls with a mouse.
-import { IS_TOUCH } from './core/input.js?v=0.7.2';
+import { IS_TOUCH } from './core/input.js?v=0.7.3';
 
 const STYLE_BTN = (size, pos, big) => 'position:absolute;' + pos + `width:${size}px;height:${size}px;border-radius:50%;` +
   'display:flex;align-items:center;justify-content:center;background:rgba(15,17,24,0.55);' +
@@ -34,13 +34,13 @@ export class TouchControls {
     document.body.style.webkitTapHighlightColor = 'transparent';
     this.buildUI();
     this.bindLook();
-    // Hide the touch layer while a menu/pause/map screen is up: show only during play.
-    const hudEl = document.getElementById('hud');
-    if (hudEl) {
-      const sync = () => { root.style.display = hudEl.classList.contains('hidden') ? 'none' : 'block'; };
-      sync();
-      new MutationObserver(sync).observe(hudEl, { attributes: true, attributeFilter: ['class'] });
-    }
+    // The touch layer shows during play and on the map; menus and pause hide it.
+    const sync = () => {
+      const st = game.state;
+      root.style.display = (st === 'playing' || st === 'map') ? 'block' : 'none';
+    };
+    sync();
+    setInterval(sync, 250);
     document.addEventListener('contextmenu', e => e.preventDefault());
     // "Press F to enter..." reads wrong on a phone; say Tap instead.
     const hud = game.hud, orig = hud.prompt.bind(hud);

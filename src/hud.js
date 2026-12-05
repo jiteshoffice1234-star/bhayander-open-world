@@ -1,5 +1,5 @@
 // HUD: money, stars, health, speed, objective, prompts, minimap + big map.
-import { CONFIG } from './config.js?v=0.7.2';
+import { CONFIG } from './config.js?v=0.7.3';
 
 export class HUD {
   constructor(world, bus) {
