@@ -25,9 +25,9 @@ export class Weather {
     const q = new URLSearchParams(location.search);
     const force = q.get('weather') || (q.get('rain') ? 'rain' : null);
     this.state = force || 'clear';
-    this.target = this.state;
     this.timer = 25 + Math.random() * 30;          // seconds until the next state change
     this.f = { clear: 1, cloudy: 0, rain: 0 };     // blend weight per state
+    if (force) { this.f = { clear: 0, cloudy: 0, rain: 0 }; this.f[force] = 1; } // dev params start settled
     this.rainF = 0;                                // rain weight, read by traffic / player
     this.rainChain = 0;                            // back-to-back rain = monsoon spells
     this.thunderT = 14 + Math.random() * 20;
@@ -51,20 +51,25 @@ export class Weather {
     this.rain.frustumCulled = false; this.rain.visible = false;
     scene.add(this.rain);
 
-    // puddles: flat dark quads near the lamps (which stand along the roads)
+    // puddles: flat dark discs near the lamps (which stand along the roads),
+    // merged into ONE plain mesh (no instancing shader path)
     if (world.lampPts) {
       const pn = this.touch ? 140 : 300;
-      const pg = new THREE.CircleGeometry(1.4 + Math.random() * 0.9, 10);
-      pg.rotateX(-Math.PI / 2);
-      this.puddleMat = new THREE.MeshBasicMaterial({ color: 0x36455a, transparent: true, opacity: 0, depthWrite: false });
-      this.puddles = new THREE.InstancedMesh(pg, this.puddleMat, pn);
-      const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q2 = new THREE.Quaternion(), s = new THREE.Vector3();
+      const disc = new THREE.CircleGeometry(1, 10); disc.rotateX(-Math.PI / 2);
+      const src = disc.attributes.position.array; // fan around origin, y = 0
+      const pos = [], idx = [];
       for (let i = 0; i < pn; i++) {
         const L = world.lampPts[i % world.lampPts.length];
-        p.set(L.x + (Math.random() - 0.5) * 9, 0.05, L.z + (Math.random() - 0.5) * 9);
-        m4.compose(p, q2, s.set(0.7 + Math.random() * 1.1, 1, 0.7 + Math.random() * 1.1));
-        this.puddles.setMatrixAt(i, m4);
+        const cx = L.x + (Math.random() - 0.5) * 9, cz = L.z + (Math.random() - 0.5) * 9;
+        const rr = 0.8 + Math.random() * 1.4, base = pos.length / 3;
+        for (let v = 0; v < src.length; v += 3) pos.push(cx + src[v] * rr, 0.05, cz + src[v + 2] * rr);
+        for (let v = 1; v < src.length / 3 - 1; v++) idx.push(base, base + v, base + v + 1);
       }
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      pg.setIndex(idx);
+      this.puddleMat = new THREE.MeshBasicMaterial({ color: 0x36455a, transparent: true, opacity: 0, depthWrite: false });
+      this.puddles = new THREE.Mesh(pg, this.puddleMat);
       this.puddles.frustumCulled = false; this.puddles.visible = false;
       scene.add(this.puddles);
     }
