@@ -17,7 +17,7 @@ import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
 import { Audio } from './audio.js?v=0.9.9';
-import { Interiors } from './interiors.js?v=0.9.10b';
+import { Interiors } from './interiors.js?v=0.9.10c';
 
 const $ = id => document.getElementById(id);
 

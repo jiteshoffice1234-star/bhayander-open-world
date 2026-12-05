@@ -209,7 +209,9 @@ export class Interiors {
 
   enterInterior(id) {
     const s = this.spots[id], pl = this.game.player;
-    this.returnPos = { x: pl.pos.x, z: pl.pos.z, yaw: pl.camYaw };
+    const door = this.doors[id];
+    const ox = door.x - s.ox, oz = door.z - s.oz, len = Math.hypot(ox, oz) || 1;
+    this.returnPos = { x: door.x + (ox / len) * 4.0, z: door.z + (oz / len) * 4.0, yaw: pl.camYaw };
     pl.pos.set(s.enter.x, 0, s.enter.z);
     pl.camYaw = 0;
     this.inside = id;
@@ -233,7 +235,8 @@ export class Interiors {
     const id = ids[this._devI];
     this.enterInterior(id);
     const s = this.spots[id];
-    this.game.player.pos.set(s.counter.x, 0, s.counter.z);
+    const t = s.bed || s.counter;
+    this.game.player.pos.set(t.x, 0, t.z);
     this.game.hud.showToast('[dev] inside ' + s.label + ' at the counter');
   }
 
