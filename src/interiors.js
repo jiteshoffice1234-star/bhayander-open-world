@@ -217,6 +217,26 @@ export class Interiors {
     this.game.hud.showToast('Inside ' + s.label + '. The door behind you takes you back out.');
   }
 
+  // dev: ?debug=1 helper. KeyI while outside steps you into the next
+  // interior right at its counter; while inside it drops you at that room's
+  // exit door. Exists so the browser test rig can reach every room.
+  devCycle() {
+    if (this.game.player.inVehicle) return;
+    if (this.inside) {
+      const s = this.spots[this.inside];
+      this.game.player.pos.set(s.exit.x, 0, s.exit.z);
+      this.game.hud.showToast('[dev] at the exit of ' + s.label);
+      return;
+    }
+    const ids = Object.keys(this.spots);
+    this._devI = ((this._devI ?? -1) + 1) % ids.length;
+    const id = ids[this._devI];
+    this.enterInterior(id);
+    const s = this.spots[id];
+    this.game.player.pos.set(s.counter.x, 0, s.counter.z);
+    this.game.hud.showToast('[dev] inside ' + s.label + ' at the counter');
+  }
+
   exitInterior() {
     const pl = this.game.player;
     pl.pos.set(this.returnPos.x, 0, this.returnPos.z);

@@ -17,7 +17,7 @@ import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
 import { Audio } from './audio.js?v=0.9.9';
-import { Interiors } from './interiors.js?v=0.9.10';
+import { Interiors } from './interiors.js?v=0.9.10b';
 
 const $ = id => document.getElementById(id);
 
@@ -331,6 +331,7 @@ class Game {
       if (this.debugEl && this.input.pressed('KeyJ')) { this.owned.lathi = true; this.owned.pistol = true; this.ammo += 24; this.hud.setWeapon(this.weapon, this.ammo, this.weapons); this.hud.showToast('[dev] weapons granted'); }
       if (this.debugEl && this.input.pressed('KeyL')) { this.hud.money += 10000; this.hud.showToast('[dev] +Rs.10,000'); }
       if (this.debugEl && this.input.pressed('KeyN')) { this.daynight.t = (this.daynight.t + 0.5) % 1; this.hud.showToast('[dev] time skipped 12h'); }
+      if (this.debugEl && this.input.pressed('KeyI') && this.interiors) this.interiors.devCycle();
       if (this.debugEl && this.input.pressed('KeyK') && this.life) {
         const order = ['store', 'showroom', 'garage', 'flat', 'petrol'];
         this._kI = ((this._kI ?? -1) + 1) % order.length;
