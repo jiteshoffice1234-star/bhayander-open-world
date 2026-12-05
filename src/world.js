@@ -3,9 +3,12 @@
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
 import { buildStreetDetail } from './street.js?v=0.9.4';
+import { buildCityLayers } from './mapdata.js?v=0.10.0';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
 const facadeCache = new Map(), signCache = new Map(), texCache = new Map();
+export { facadeTex, facadeNightTex };
+export function registerFacadeMat(m) { facadeMats.push(m); }
 
 // Seeded rng so generated canvases are identical on every reload.
 function texRnd(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; }
@@ -197,7 +200,10 @@ export class World {
     this.buildRoadMesh(d.roads);
     this.buildRail(d.rails);
     this.buildTrafficGraph(d.roads);
-    this.buildBuildings(d.roads);
+    if (d.city) {
+      try { buildCityLayers(this, d.city); }
+      catch (e) { console.warn('city layers failed, procedural skyline fallback', e); this.buildBuildings(d.roads); }
+    } else this.buildBuildings(d.roads);
     this.buildStation();
     this.buildCityLandmarks();
     this.buildLifePOIs();
@@ -364,7 +370,7 @@ export class World {
     this.buildInstanced(items);
   }
 
-  buildInstanced(items) {
+  buildInstanced(items, withBoxes = true) {
     const VARIANTS = ['#d9c9a8', '#cfe0d8', '#e8d8b0', '#d8c8c0', '#bcd0dc', '#dfc2b0'];
     const box = new THREE.BoxGeometry(1, 1, 1);
     const roofMat = new THREE.MeshLambertMaterial({ color: 0x8f8a80 });
@@ -373,14 +379,14 @@ export class World {
     // per building; each bucket is one instanced draw call.
     const rx = w => Math.max(1, Math.round(w / 11)), ry = h => Math.max(1, Math.round(h / 13));
     const buckets = new Map();
-    items.forEach((b, i) => {
+    items.forEach((b, i) => { if (!withBoxes) return;
       const v = (i * 7 + Math.round(b.w) + Math.round(b.h)) % VARIANTS.length;
       const k = v + ':' + rx(b.w) + ':' + ry(b.h);
       if (!buckets.has(k)) buckets.set(k, []);
       buckets.get(k).push(b);
       this.addCollider({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, h: b.h });
     });
-    for (const [k, list] of buckets) {
+    if (withBoxes) for (const [k, list] of buckets) {
       const parts = k.split(':'), v = +parts[0], mx = +parts[1], my = +parts[2];
       const t = facadeTex(VARIANTS[v], v * 131 + 17).clone(); t.needsUpdate = true;
       t.repeat.set(mx, my);

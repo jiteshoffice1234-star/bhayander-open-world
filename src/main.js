@@ -5,7 +5,8 @@ import { Input, IS_TOUCH } from './core/input.js?v=0.9.4';
 import { TouchControls } from './touch.js?v=0.9.4';
 import { Bus } from './core/bus.js?v=0.9.4';
 import { Save } from './core/save.js?v=0.9.4';
-import { World } from './world.js?v=0.9.10';
+import { World } from './world.js?v=0.10.0';
+import { fetchCityLayers } from './mapdata.js?v=0.10.0';
 import { Player } from './player.js?v=0.9.4';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 import { LifeSystems } from './life.js?v=0.9.4';
@@ -111,6 +112,10 @@ class Game {
           const res = await fetch('./src/data/bhayander_roads.json');
           if (res.ok) osm = await res.json();
         } catch (e) { console.warn('OSM map data unavailable, using grid fallback', e); }
+        if (osm) {
+          try { osm.city = await fetchCityLayers('./src/data/city_layers.json'); }
+          catch (e) { console.warn('city layers unavailable, procedural skyline', e); }
+        }
         this.world = new World(this.scene, osm);
         // static meshes cast and receive sun shadows; additive glow quads stay unshadowed
         this.world.group.traverse((o) => {
