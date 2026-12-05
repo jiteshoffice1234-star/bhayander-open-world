@@ -4,16 +4,31 @@ An original, GTA-inspired **Indian open-world game** set in Bhayander East & Wes
 Runs entirely in the browser. Three.js, zero build step, no installs, designed to play on an
 ordinary 8 GB RAM laptop.
 
-## Play
+## Play now (no install needed)
 
-Open the hosted page (GitHub Pages) or serve locally:
+**Open this link in any browser (laptop or phone):**
 
-```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
+**https://jiteshoffice1234-star.github.io/bhayander-open-world/**
 
-No build step, no API keys, no backend. Saves live in your browser (IndexedDB).
+That is the live game on GitHub Pages. It always serves the newest build (currently **v0.9.9**).
+Saves live in your browser (IndexedDB), one save per device.
+
+## Screenshots
+
+![Main menu](docs/screenshots/menu.png)
+
+## Deployment
+
+- Hosted on **GitHub Pages**, deployed straight from the `main` branch: every push to main updates the live link above automatically.
+- The running version is shown in the menu footer at the bottom of the start screen (for example `v0.9.9`).
+- To run it locally instead: `python3 -m http.server 8000`, then open http://localhost:8000. No build step, no API keys, no backend.
+
+## Releases
+
+Every phase lands as a tagged release with notes: https://github.com/jiteshoffice1234-star/bhayander-open-world/releases
+
+- **v0.9.9 (Dec 5, 2026)** - Phase G8 audio: per-vehicle engine voices, city ambience (crows, train horns, station announcements), footsteps, rain, police siren, mission jingle, and a 3-station procedural radio (R to cycle in a vehicle).
+- Earlier phases: G7 missions and narrative (v0.9.7/8), G6 vehicles and traffic (v0.9.6), G5 NPC life (v0.9.5), G4 weather (v0.9.4), G3 lighting (v0.9.3).
 
 ## Controls
 
