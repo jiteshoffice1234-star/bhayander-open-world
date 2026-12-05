@@ -84,3 +84,11 @@ Verdict: phase 3 complete and live. Next: phase 4 life systems.
 ## 2026-12-05 - v0.7.0 touch pass
 - Desktop regression: ?v=0.7.0 loads and plays with no console errors; touch UI hidden without ?touch=1.
 - Touch preview (?touch=1): controls render, buttons fire, joystick drags the player, Results (v0.7.4, verified live in the ?touch=1 desktop preview): menu renders clean (touch layer hidden outside gameplay), NEW GAME starts, joystick/RUN/JUMP/HIT/E/F/II/CAM/MAP all render in the right HUD slots, minimap sits under the objective and the speed readout under the clock, prompts read Tap, the MAP button opens the full map and a second tap closes it (state-aware toggle from v0.7.1). No console errors. Fixed en route: v0.7.1 map/pause taps closed nothing (screens only listened for real keydowns), v0.7.2/v0.7.3 crashed on touch devices at construction (visibility loop referenced a local handle) - shipped and caught within one deploy cycle each. Real-phone multi-touch check still pending on a handset.
+
+## v0.7.5 - real-device touch hardening (Dec 5, 2026)
+User reported controls misbehaving on a real phone after the touch preview passed. Hardening shipped:
+- touch-action:none + overscroll-behavior:none on html/body/#game/#touchui, non-passive touchmove/multi-touch guards on the canvas, gesturestart blocked: browser pan/zoom/pull-to-refresh can no longer cancel drag-look or the joystick.
+- setPointerCapture wrapped in try/catch; joystick release also bound at window level (finger lifts off-base, capture failure).
+- viewport-fit=cover + safe-area insets so buttons and joystick clear the phone's gesture bar / home indicator.
+- Entry tags cache-busted (index.html now loads main.js?v=0.7.5 and style.css?v=0.7.5) so phones that visited during v0.6.x can't serve a stale main.js.
+Verified live (?v=0.7.5&touch=1&debug=1): menu label v0.7.5, NEW GAME boots, full touch HUD renders, Tap prompts, debug counters intact, no console errors. Root-cause still unknown pending the user's retest; asked which part (walking / looking / buttons / driving) was failing.
