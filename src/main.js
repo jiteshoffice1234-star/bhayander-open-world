@@ -5,7 +5,7 @@ import { Input, IS_TOUCH } from './core/input.js?v=0.9.4';
 import { TouchControls } from './touch.js?v=0.9.4';
 import { Bus } from './core/bus.js?v=0.9.4';
 import { Save } from './core/save.js?v=0.9.4';
-import { World } from './world.js?v=0.9.4';
+import { World } from './world.js?v=0.9.10';
 import { Player } from './player.js?v=0.9.4';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 import { LifeSystems } from './life.js?v=0.9.4';
@@ -17,6 +17,7 @@ import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
 import { Audio } from './audio.js?v=0.9.9';
+import { Interiors } from './interiors.js?v=0.9.10';
 
 const $ = id => document.getElementById(id);
 
@@ -141,6 +142,7 @@ class Game {
         this.npc = new NpcLife(this.world, this.traffic, this.bus); // Phase G5
         this.spawnPickups();
         this.life = new LifeSystems(this);
+    this.interiors = new Interiors(this);
       }
       if (save) {
         this.player.pos.set(save.px, 0, save.pz);
@@ -361,7 +363,7 @@ class Game {
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
       if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
-      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai() && !(this.npc && this.npc.tryTalk(this.player))) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
+      if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai() && !(this.npc && this.npc.tryTalk(this.player)) && !this.interiors.tryInteract()) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
       // combat timers + death check
       this.punchCd = Math.max(0, this.punchCd - dt);
       if (this.debugEl) {
@@ -499,6 +501,7 @@ setInterval(() => {
       if (d < vd) { vd = d; veh = v; }
     }
     if (chaiNear) game.hud.prompt('Press E - Cut chai (Rs.' + CONFIG.money.chaiHeal + ')');
+    else if (game.interiors && game.interiors.prompt()) game.hud.prompt(game.interiors.prompt());
     else if (game.life && game.life.prompt()) game.hud.prompt(game.life.prompt());
     else if (veh) game.hud.prompt('Press F to enter the ' + VEHICLE_TYPES[veh.type].name.toLowerCase());
     else game.hud.prompt('');

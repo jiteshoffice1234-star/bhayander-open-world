@@ -52,8 +52,14 @@ export class LifeSystems {
   tryInteract() {
     if (this.menuOpen) { this.closeMenu(); return true; }
     const k = this.nearestPOI(); if (!k || this.game.player.inVehicle) return false;
-    const rs = n => 'Rs.' + Math.round(n).toLocaleString('en-IN');
     if (k === 'petrol') { this.refuel(); return true; }
+    return this.openPoiMenu(k);
+  }
+
+  // G9: menu for a POI key, callable from the street and from the counter
+  // inside the matching interior (the kirana shop opens the same shop).
+  openPoiMenu(k) {
+    const rs = n => 'Rs.' + Math.round(n).toLocaleString('en-IN');
     if (k === 'store') {
       const st = CONFIG.life.store;
       this.openMenu('General store', [
@@ -77,7 +83,7 @@ export class LifeSystems {
     return false;
   }
 
-  buyStoreItem(id) {
+    buyStoreItem(id) {
     const it = CONFIG.life.store[id];
     if (this.game.hud.money < it.price) { this.game.hud.showToast('Not enough money.'); return; }
     this.game.hud.money -= it.price;

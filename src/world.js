@@ -523,6 +523,12 @@ export class World {
     addCol(flat.x, flat.z, 9, 9, 12);
     put(new THREE.BoxGeometry(7, 1.2, 0.3), signMat('FLATS FOR SALE', '#d9a441', '#402a08'), flat.x, 9.5, flat.z - 4.65);
     this.LANDMARKS.flat = flat;
+    // G9: neighbourhood restaurant, a short walk from the showroom
+    const rest = { x: mk.x + 62, z: mk.z + 18 };
+    put(new THREE.BoxGeometry(10, 4.5, 7), facadeMat(10, 4.5, '#d96b3a'), rest.x, 2.25, rest.z);
+    put(new THREE.BoxGeometry(9, 1.1, 0.3), signMat('GOMTI EATS', '#ffd9a0', '#4a1e08'), rest.x, 3.6, rest.z + 3.55);
+    addCol(rest.x, rest.z, 10, 7, 4.5);
+    this.LANDMARKS.restaurant = rest;
   }
 
   buildPedPaths() {
