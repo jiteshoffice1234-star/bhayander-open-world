@@ -1,9 +1,9 @@
 // Living-city AI: traffic driving the real OSM road graph (left-hand traffic),
 // pedestrians on footpaths, a wanted system and police pursuit.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.0';
-import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.9.0';
-import { Vehicle } from './vehicle.js?v=0.9.0';
+import { CONFIG } from './config.js?v=0.9.1';
+import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.9.1';
+import { Vehicle } from './vehicle.js?v=0.9.1';
 
 export class Traffic {
   constructor(scene, world, bus) {

@@ -1,7 +1,7 @@
 // Drivable vehicles: arcade kinematic physics tuned for low-end hardware.
 // India drives on the left; turning and collision reflect that.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.0';
+import { CONFIG } from './config.js?v=0.9.1';
 
 export const VEHICLE_TYPES = {
   hatch: { name: 'Maruti-style hatchback', maxFwd: 30, accel: 11, color: 0xdd4444, len: 3.6, wid: 1.6, h: 1.4 },

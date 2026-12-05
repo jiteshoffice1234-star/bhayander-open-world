@@ -207,15 +207,17 @@ export function buildStreetDetail(world, buildings) {
 
   // ---- stray dogs near the station district ----
   const stn2 = world.osm ? world.osm.station : { x: 0, z: 0 };
+  const nodeArr = [];
+  for (const key in world.nodes) { const n2 = world.nodes[key]; if (n2 && nodeArr.length < 4000) nodeArr.push(n2); }
+  const nearRoad = (x, z) => { let m = 1e9; for (let i = 0; i < nodeArr.length; i += 2) { const dd = Math.hypot(nodeArr[i].x - x, nodeArr[i].z - z); if (dd < m) m = dd; } return m; };
   const dogs = [];
   let guard = 0;
-  while (dogs.length < 14 && guard++ < 500) {
-    const ang = r() * Math.PI * 2, dist2 = 30 + r() * 260;
+  while (dogs.length < 14 && guard++ < 600) {
+    const ang = r() * Math.PI * 2, dist2 = 20 + r() * 270;
     const x = stn2.x + Math.cos(ang) * dist2, z = stn2.z + Math.sin(ang) * dist2;
     if (world.colliders.some(c => x > c.minX - 1 && x < c.maxX + 1 && z > c.minZ - 1 && z < c.maxZ + 1)) continue;
-    let nearNode = 1e9;
-    for (const key in world.nodes) { const n2 = world.nodes[key]; const dd = Math.hypot(n2.x - x, n2.z - z); if (dd < nearNode) nearNode = dd; }
-    if (nearNode < 9) continue; // keep them off the carriageway
+    const nr = nearRoad(x, z);
+    if (nr < 4.5) continue; // keep them off the carriageway
     dogs.push({ x, z, ry: r() * Math.PI * 2, c: [0x8a6a48, 0xb59a6a, 0x6e6258, 0x4a4038][dogs.length % 4] });
   }
   const dogMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -238,8 +240,7 @@ export function buildStreetDetail(world, buildings) {
     q2 = at(0, 0.52, -0.36); place(tIM, i, q2.x, q2.y, q2.z, d3.ry, 1, 1, 1.2);
     for (let k = 0; k < 4; k++) { q2 = at((k % 2 ? 0.16 : -0.16), 0.15, (k < 2 ? 0.2 : -0.2)); place(lIM, i * 4 + k, q2.x, q2.y, q2.z, d3.ry); }
   });
-  eIM.instanceColor.needsUpdate = true; bIM.instanceColor.needsUpdate = true;
-  hIM.instanceColor.needsUpdate = true; tIM.instanceColor.needsUpdate = true; lIM.instanceColor.needsUpdate = true;
+  [bIM, hIM, eIM, tIM, lIM].forEach(im => { if (im.instanceColor) im.instanceColor.needsUpdate = true; });
   counts.dogs = dogs.length;
 
   // ---- chai stalls (tapris) with striped awnings, kettle, stools ----
@@ -250,9 +251,7 @@ export function buildStreetDetail(world, buildings) {
       const ang = r() * Math.PI * 2, dist2 = ai === 0 ? 14 + r() * 55 : 10 + r() * 40;
       const x = a3.x + Math.cos(ang) * dist2, z = a3.z + Math.sin(ang) * dist2;
       if (world.colliders.some(c => x > c.minX - 2.5 && x < c.maxX + 2.5 && z > c.minZ - 2.5 && z < c.maxZ + 2.5)) continue;
-      let nearNode = 1e9;
-      for (const key in world.nodes) { const n2 = world.nodes[key]; const dd = Math.hypot(n2.x - x, n2.z - z); if (dd < nearNode) nearNode = dd; }
-      if (nearNode < 10) continue;
+      if (nearRoad(x, z) < 10) continue;
       stalls.push({ x, z, ry: r() * Math.PI * 2 });
     }
   });

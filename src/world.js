@@ -2,7 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { buildStreetDetail } from './street.js?v=0.9.0';
+import { buildStreetDetail } from './street.js?v=0.9.1';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
 const facadeCache = new Map(), signCache = new Map(), texCache = new Map();
@@ -103,7 +103,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.9.0';
+import { CONFIG } from './config.js?v=0.9.1';
 
 const LANE = 3.2;
 
