@@ -1,5 +1,5 @@
 // Screens: main menu, pause, settings, controls, map. Settings persist.
-import { CONFIG } from './config.js?v=0.9.1';
+import { CONFIG } from './config.js?v=0.9.2';
 export class UI {
   constructor(game) {
     this.game = game;
@@ -10,8 +10,8 @@ export class UI {
     this.applySettings();
   }
   loadSettings() {
-    try { return JSON.parse(localStorage.getItem('bow-settings')) || { quality: 'medium', draw: 'mid', traffic: 'normal', shadows: false, audio: true }; }
-    catch (e) { return { quality: 'medium', draw: 'mid', traffic: 'normal', shadows: false, audio: true }; }
+    try { return JSON.parse(localStorage.getItem('bow-settings')) || { quality: 'medium', draw: 'mid', traffic: 'normal', shadows: !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), audio: true }; }
+    catch (e) { return { quality: 'medium', draw: 'mid', traffic: 'normal', shadows: !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), audio: true }; }
   }
   saveSettings() { localStorage.setItem('bow-settings', JSON.stringify(this.settings)); }
   applySettings() {

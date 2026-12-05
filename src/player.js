@@ -1,8 +1,8 @@
 // Third/first-person on-foot player. Kinematic capsule with gravity,
 // building collision, camera orbit (pointer lock) and camera collision.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.1';
-import { makeHuman, animateHuman } from './characters.js?v=0.9.1';
+import { CONFIG } from './config.js?v=0.9.2';
+import { makeHuman, animateHuman } from './characters.js?v=0.9.2';
 
 export class Player {
   constructor(scene, world, input, camera) {
@@ -21,6 +21,7 @@ export class Player {
   buildBody() {
     // articulated character: painted face, hair, clothes and swinging limbs
     this.human = makeHuman({ skin: '#c99667', shirt: '#2f6f8f', pants: '#3a3f46', hair: '#14100c' });
+    return this.human.group;    this.human.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return this.human.group;
   }
 

@@ -101,6 +101,8 @@ export function makeHuman(opts = {}) {
     skirt.position.y = 0.44; group.add(skirt);
     for (const sx of [-1, 1]) { const shoe = new THREE.Mesh(geo(0.16, 0.09, 0.28), mat('#1a1c20')); shoe.position.set(sx * 0.12, 0.05, 0.03); group.add(shoe); }
   } else { legL = mkLeg(-1); legR = mkLeg(1); }
+  // Phase G3: every human (player and NPCs) casts and receives sun shadows
+  group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return { group, parts: { armL, armR, legL, legR, torso, head } };
 }
 

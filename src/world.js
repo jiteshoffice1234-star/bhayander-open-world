@@ -2,7 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { buildStreetDetail } from './street.js?v=0.9.1';
+import { buildStreetDetail } from './street.js?v=0.9.2';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
 const facadeCache = new Map(), signCache = new Map(), texCache = new Map();
@@ -54,13 +54,43 @@ function facadeTex(base, seed) {
   return t;
 }
 
+// Night twin of a facade texture: same window grid, some windows warm and
+// lit, the rest dark. Used as emissiveMap so windows glow after dark.
+function facadeNightTex(seed) {
+  const key = 'fn' + seed;
+  let t = texCache.get(key);
+  if (t) return t;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256);
+  const rnd = texRnd(seed + 13);
+  const cols = 4, cw = 256 / cols, rows = 4, rh = 256 / rows;
+  for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+    const wx = i * cw + cw * 0.2, ww = cw * 0.6, wy = r * rh + rh * 0.16, wh = rh * 0.5;
+    if (rnd() < 0.42) {
+      x.fillStyle = 'rgba(255,214,140,0.95)'; x.fillRect(wx, wy, ww, wh);
+      x.fillStyle = 'rgba(255,244,214,0.55)'; x.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+    } else { x.fillStyle = 'rgba(8,10,18,0.9)'; x.fillRect(wx, wy, ww, wh); }
+  }
+  t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  texCache.set(key, t);
+  return t;
+}
+
+const facadeMats = [];
+export function setFacadeNight(on) { for (const m of facadeMats) m.emissiveIntensity = on ? 1.0 : 0.0; }
+
 function facadeMat(w, h, base) {
   const key = Math.round(w) + '|' + Math.round(h) + '|' + base;
   let m = facadeCache.get(key);
   if (m) return m;
   const t = facadeTex(base, 7).clone(); t.needsUpdate = true;
   t.repeat.set(Math.max(1, Math.round(w / 11)), Math.max(1, Math.round(h / 13)));
-  m = new THREE.MeshLambertMaterial({ map: t });
+  const nt = facadeNightTex(7).clone(); nt.needsUpdate = true; nt.repeat.copy(t.repeat);
+  m = new THREE.MeshLambertMaterial({ map: t, emissiveMap: nt, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.0 });
+  facadeMats.push(m);
   facadeCache.set(key, m);
   return m;
 }
@@ -103,7 +133,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.9.1';
+import { CONFIG } from './config.js?v=0.9.2';
 
 const LANE = 3.2;
 
@@ -406,7 +436,7 @@ export class World {
     // platform on the west side, station building beside it, chai stall nearby
     put(new THREE.BoxGeometry(46, 1.1, 8), new THREE.MeshLambertMaterial({ color: 0xb8b0a0 }), s.x - 8, 0.55, s.z);
     put(new THREE.BoxGeometry(30, 7, 13), new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }), s.x - 26, 3.5, s.z);
-    addCol(s.x - 26, s.z, 30, 13, 7);
+    addCol(s.x - 26, s.z, 30, 13, 7);    this.stationBuilding = { x: s.x - 26, z: s.z, w: 30, d: 13, h: 7 };
     put(new THREE.BoxGeometry(13, 2, 0.4), new THREE.MeshBasicMaterial({ color: 0x2f66c4 }), s.x - 26, 6, s.z + 6.9);
     put(new THREE.BoxGeometry(3, 2.6, 3), new THREE.MeshLambertMaterial({ color: 0x9a6b3f }), s.x - 12, 1.3, s.z + 6);
     this.LANDMARKS.station = { x: s.x - 12, z: s.z + 6 };
@@ -674,6 +704,11 @@ export class World {
   setNight(n) {
     if (this._night === n) return;
     this._night = n;
+    setFacadeNight(n); // emissive lit windows after dark
+    if (this.chaiNight) {
+      for (const l of this.chaiNight.lights) l.intensity = n ? 1.5 : 0;
+      for (const q2 of this.chaiNight.quads) q2.material.opacity = n ? 0.4 : 0;
+    }
     if (this.lampHeadMat) this.lampHeadMat.color.setHex(n ? 0xffe2a0 : 0x6b6b60);
     if (this.lampGlowMesh) this.lampGlowMesh.visible = n;
   }

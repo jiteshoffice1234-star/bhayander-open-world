@@ -4,6 +4,7 @@
 // instanced where it repeats, and seeded so every reload builds the same
 // streets. Zero asset files, zero cost (see ASSET_CREDITS.md).
 import * as THREE from 'three';
+import { IS_TOUCH } from './input.js?v=0.9.2';
 
 const texCache = new Map();
 function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; }
@@ -129,6 +130,19 @@ export function buildStreetDetail(world, buildings) {
       if (shutBatch.length >= 1500) break;
     }
   }
+  // Phase G3: shop strip on the station building's street-facing wall, so the
+  // big landmark wall near spawn reads lived-in up close too.
+  const stb = world.stationBuilding;
+  if (stb) {
+    const zf = stb.z + stb.d / 2 + 0.14;
+    for (let i = 0; i < 4; i++) {
+      const sx = stb.x - 12 + i * 8;
+      shutBatch.push({ x: sx, z: zf, yaw: 0, v: i % 6 });
+      signBatch.push({ x: sx, z: zf + 0.08, yaw: 0, v: (i + 2) % SHOP_SIGNS.length });
+      if (i % 2 === 0) postBatch.push({ x: sx + 2.8, z: zf + 0.08, yaw: 0, v: i % POSTERS.length });
+    }
+  }
+
   const bucket = (batch, n) => { const out = []; for (let v = 0; v < n; v++) out.push(batch.filter(it => it.v === v)); return out; };
   const shutGeo = new THREE.PlaneGeometry(2.6, 2.7);
   const signGeo = new THREE.PlaneGeometry(3.1, 0.8);
@@ -275,6 +289,16 @@ export function buildStreetDetail(world, buildings) {
     world.addCollider({ minX: st3.x - 1.3, maxX: st3.x + 1.3, minZ: st3.z - 1.3, maxZ: st3.z + 1.3, h: 2.4 });
   });
   counts.stalls = stalls.length;
+
+  // Phase G3: warm evening light at the chai stalls; glow quads everywhere,
+  // real point lights only where the device can afford them.
+  world.chaiNight = { lights: [], quads: [] };
+  stalls.forEach((st3) => {
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), new THREE.MeshBasicMaterial({ color: 0xffb264, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2; glow.position.set(st3.x, 0.12, st3.z);
+    g.add(glow); world.chaiNight.quads.push(glow);
+    if (!IS_TOUCH) { const pl = new THREE.PointLight(0xffb264, 0, 17, 2); pl.position.set(st3.x, 2.6, st3.z); g.add(pl); world.chaiNight.lights.push(pl); }
+  });
 
   Object.assign(world.sceneryCounts, counts);
 }

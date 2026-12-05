@@ -1,20 +1,20 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.1';
-import { Input, IS_TOUCH } from './core/input.js?v=0.9.1';
-import { TouchControls } from './touch.js?v=0.9.1';
-import { Bus } from './core/bus.js?v=0.9.1';
-import { Save } from './core/save.js?v=0.9.1';
-import { World } from './world.js?v=0.9.1';
-import { Player } from './player.js?v=0.9.1';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.1';
-import { LifeSystems } from './life.js?v=0.9.1';
-import { Traffic } from './traffic.js?v=0.9.1';
-import { DayNight } from './daynight.js?v=0.9.1';
-import { Missions } from './missions.js?v=0.9.1';
-import { HUD } from './hud.js?v=0.9.1';
-import { UI } from './ui.js?v=0.9.1';
-import { Audio } from './audio.js?v=0.9.1';
+import { CONFIG } from './config.js?v=0.9.2';
+import { Input, IS_TOUCH } from './core/input.js?v=0.9.2';
+import { TouchControls } from './touch.js?v=0.9.2';
+import { Bus } from './core/bus.js?v=0.9.2';
+import { Save } from './core/save.js?v=0.9.2';
+import { World } from './world.js?v=0.9.2';
+import { Player } from './player.js?v=0.9.2';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.2';
+import { LifeSystems } from './life.js?v=0.9.2';
+import { Traffic } from './traffic.js?v=0.9.2';
+import { DayNight } from './daynight.js?v=0.9.2';
+import { Missions } from './missions.js?v=0.9.2';
+import { HUD } from './hud.js?v=0.9.2';
+import { UI } from './ui.js?v=0.9.2';
+import { Audio } from './audio.js?v=0.9.2';
 
 const $ = id => document.getElementById(id);
 
@@ -24,12 +24,19 @@ class Game {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !IS_TOUCH, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(IS_TOUCH ? 1 : Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1200);
     this.hemi = new THREE.HemisphereLight(0xcfe5ff, 0x8a7f6a, 0.9);
     this.sun = new THREE.DirectionalLight(0xfff2dd, 1.0);
     this.sun.position.set(120, 300, 120);
     this.scene.add(this.hemi, this.sun);
+    // Phase G3: real sun shadows sized for the laptop profile (touch stays off)
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const sc = this.sun.shadow.camera;
+    sc.left = -85; sc.right = 85; sc.top = 85; sc.bottom = -85; sc.near = 60; sc.far = 720;
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.5;
+    this.scene.add(this.sun.target);
     this.input = new Input({ touch: IS_TOUCH });
     if (IS_TOUCH) { // lighter world so phones hold a playable frame rate
       CONFIG.trafficCounts = { sparse: 8, normal: 16, busy: 26 };
@@ -99,6 +106,10 @@ class Game {
           if (res.ok) osm = await res.json();
         } catch (e) { console.warn('OSM map data unavailable, using grid fallback', e); }
         this.world = new World(this.scene, osm);
+        // static meshes cast and receive sun shadows; additive glow quads stay unshadowed
+        this.world.group.traverse((o) => {
+          if ((o.isMesh || o.isInstancedMesh) && !(o.material && o.material.blending === THREE.AdditiveBlending)) { o.castShadow = true; o.receiveShadow = true; }
+        });
         this.hud.world = this.world;
         this.daynight = new DayNight(this.scene, this.sun, this.hemi, this.camera);
         this.missions = new Missions(this.scene, this.world, this.bus, this.audio);
@@ -367,6 +378,10 @@ class Game {
       this.traffic.setNight?.(dn.night);
       if (this._prevDayT !== undefined && this.daynight.t < this._prevDayT - 0.5) this.life.onNewDay();
       this._prevDayT = this.daynight.t;
+      if (this.player) { // the shadow frustum tracks the player
+        this.sun.target.position.set(this.player.pos.x, 0, this.player.pos.z);
+        this.sun.target.updateMatrixWorld();
+      }
       const veh = this.player.inVehicle;
       if (veh) {
         veh.update(dt, this.input, this.world);

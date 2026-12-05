@@ -1,7 +1,7 @@
 // Drivable vehicles: arcade kinematic physics tuned for low-end hardware.
 // India drives on the left; turning and collision reflect that.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.1';
+import { CONFIG } from './config.js?v=0.9.2';
 
 export const VEHICLE_TYPES = {
   hatch: { name: 'Maruti-style hatchback', maxFwd: 30, accel: 11, color: 0xdd4444, len: 3.6, wid: 1.6, h: 1.4 },
@@ -99,6 +99,8 @@ export class Vehicle {
     }
     this.beams.visible = false;
     g.add(this.beams);
+    return g;    g.add(this.beams);
+    g.traverse((o) => { if (o.isMesh && !(o.material && o.material.blending === THREE.AdditiveBlending)) { o.castShadow = true; o.receiveShadow = true; } });
     return g;
   }
 
