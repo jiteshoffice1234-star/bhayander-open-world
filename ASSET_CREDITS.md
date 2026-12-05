@@ -11,3 +11,8 @@
 - Story, characters and dialogue are original. Not affiliated with Rockstar Games or GTA.
 
 - v0.8.0 (G1): facade textures, roof clutter, road and ground grain are generated at runtime with Canvas2D; no external assets added.
+
+- City Pulse map layers (buildings, water, landuse, POIs, places): repo
+  jiteshoffice1234-star/city-pulse, city.json v3.3. Sources inside: OpenStreetMap
+  (ODbL) and Google Open Buildings / Microsoft ML Buildings via Overture Maps;
+  credit as required by both licences.

@@ -139,3 +139,25 @@ Honest gaps: indicators/brake lights/signals not yet captured in a still frame (
 - Procedural radio: three original stations (Bhayander FM mellow, City Beats upbeat with hats, Coastal Radio slow pads), chord/bass/arp/hat patterns scheduled with lookahead; auto-starts on entering a vehicle, R cycles through stations and off, stops on exit.
 - Verification (live, browser): ?v=0.9.9&debug=1 boots clean, NEW GAME runs the world with no console errors beyond the known benign Three.js double-import warning; debug counters tick so the audio wiring runs each frame.
 Honest gaps: audio cannot be heard through the automation browser - all sounds are verified by code and wiring, not by ear; needs Jitesh's ears. Radio station switching has no touch button yet (desktop R key only). Surface footsteps currently vary only by rain (wet vs dry), not by zebra/tile zones.
+
+## Phase M1 - Real Bhayander city layers (2026-12-05, v0.10.0)
+
+The City Pulse map project (repo `city-pulse`, city.json v3.3) is now the game's
+geographical foundation, per the master build brief.
+
+- Integrated: 31,215 true building footprints (OSM + Overture), water (sea,
+  creek, lakes, rivers), landuse greens, 1,016 POIs and 18 neighbourhood
+  names, all re-projected into game coordinates.
+- Coordinate verification: the transform was fitted against osm_raw.json
+  ground truth (Klon 105,000, Klat 110,700); road network match median 0.1 m;
+  Mira Road station and Subhash Chandra Bose Ground POIs land on their
+  osm_raw coordinates to 0.1 m. Roads, traffic, player and buildings share
+  one coordinate system.
+- Renderer: merged chunk meshes (256 m cells, 699 chunks), vertex-coloured
+  walls with the facade tile + night emissive windows, rooftop clutter kept
+  (tanks, AC units, dishes). Procedural skyline stays as automatic fallback.
+- Colliders: footprint AABBs in the existing spatial hash.
+- Data file: src/data/city_layers.json (2.67 MB), source and licences noted in
+  ASSET_CREDITS.md.
+- Live test: page loads, console confirms 31,215 buildings / 1,016 POIs, no
+  page errors. Backup tag before the change: backup-pre-mapmerge.
