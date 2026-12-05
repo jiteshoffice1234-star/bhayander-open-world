@@ -1,6 +1,11 @@
 // Keyboard + mouse input with a simple pressed/once layer.
+// Touch devices skip pointer lock; src/touch.js injects virtual keys instead.
+export const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0 ||
+  new URLSearchParams(location.search).has('touch');
+
 export class Input {
-  constructor(dom) {
+  constructor(opts = {}) {
+    this.isTouch = !!opts.touch;
     this.keys = new Set(); this.once = new Set(); this.mouse = { dx: 0, dy: 0, down: false };
     this.wantLock = false;
     window.addEventListener('keydown', e => {
@@ -16,10 +21,10 @@ export class Input {
     });
     window.addEventListener('blur', () => this.keys.clear());
     document.addEventListener('mousemove', e => { if (document.pointerLockElement) { this.mouse.dx += e.movementX; this.mouse.dy += e.movementY; } });
-    document.addEventListener('mousedown', () => { this.mouse.down = true; if (this.wantLock && !document.pointerLockElement) document.body.requestPointerLock?.(); });
+    if (!this.isTouch) document.addEventListener('mousedown', () => { this.mouse.down = true; if (this.wantLock && !document.pointerLockElement) document.body.requestPointerLock?.(); });
     document.addEventListener('mouseup', () => this.mouse.down = false);
   }
-  lockPointer() { this.wantLock = true; document.body.requestPointerLock?.(); }
+  lockPointer() { if (this.isTouch) return; this.wantLock = true; document.body.requestPointerLock?.(); }
   unlockPointer() { this.wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
   down(code) { return this.keys.has(code); }
   pressed(code) { return this.once.has(code); }

@@ -1,5 +1,5 @@
 // Screens: main menu, pause, settings, controls, map. Settings persist.
-import { CONFIG } from './config.js?v=0.6.0';
+import { CONFIG } from './config.js?v=0.7.0';
 export class UI {
   constructor(game) {
     this.game = game;

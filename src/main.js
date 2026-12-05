@@ -1,27 +1,28 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.6.0';
-import { Input } from './core/input.js?v=0.6.0';
-import { Bus } from './core/bus.js?v=0.6.0';
-import { Save } from './core/save.js?v=0.6.0';
-import { World } from './world.js?v=0.6.0';
-import { Player } from './player.js?v=0.6.0';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.6.0';
-import { LifeSystems } from './life.js?v=0.6.0';
-import { Traffic } from './traffic.js?v=0.6.0';
-import { DayNight } from './daynight.js?v=0.6.0';
-import { Missions } from './missions.js?v=0.6.0';
-import { HUD } from './hud.js?v=0.6.0';
-import { UI } from './ui.js?v=0.6.0';
-import { Audio } from './audio.js?v=0.6.0';
+import { CONFIG } from './config.js?v=0.7.0';
+import { Input, IS_TOUCH } from './core/input.js?v=0.7.0';
+import { TouchControls } from './touch.js?v=0.7.0';
+import { Bus } from './core/bus.js?v=0.7.0';
+import { Save } from './core/save.js?v=0.7.0';
+import { World } from './world.js?v=0.7.0';
+import { Player } from './player.js?v=0.7.0';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.7.0';
+import { LifeSystems } from './life.js?v=0.7.0';
+import { Traffic } from './traffic.js?v=0.7.0';
+import { DayNight } from './daynight.js?v=0.7.0';
+import { Missions } from './missions.js?v=0.7.0';
+import { HUD } from './hud.js?v=0.7.0';
+import { UI } from './ui.js?v=0.7.0';
+import { Audio } from './audio.js?v=0.7.0';
 
 const $ = id => document.getElementById(id);
 
 class Game {
   constructor() {
     this.canvas = $('game');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !IS_TOUCH, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(IS_TOUCH ? 1 : Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(innerWidth, innerHeight);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1200);
@@ -29,11 +30,16 @@ class Game {
     this.sun = new THREE.DirectionalLight(0xfff2dd, 1.0);
     this.sun.position.set(120, 300, 120);
     this.scene.add(this.hemi, this.sun);
-    this.input = new Input();
+    this.input = new Input({ touch: IS_TOUCH });
+    if (IS_TOUCH) { // lighter world so phones hold a playable frame rate
+      CONFIG.trafficCounts = { sparse: 8, normal: 16, busy: 26 };
+      CONFIG.pedCount = 30; CONFIG.policeCars = 2;
+    }
     this.bus = new Bus();
     this.audio = new Audio();
     this.hud = new HUD(null, this.bus);
     this.ui = new UI(this);
+    this.touch = new TouchControls(this);
     this.state = 'menu';
     this.clock = new THREE.Clock();
     this.autosaveT = 0;
