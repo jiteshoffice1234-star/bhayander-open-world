@@ -2,7 +2,7 @@
 // ownership, garage, and the flat property. Gives the money in your pocket
 // something to do and the city something to sell.
 import { CONFIG } from './config.js?v=0.9.4';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.4';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 
 export class LifeSystems {
   constructor(game) {

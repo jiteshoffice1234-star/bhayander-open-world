@@ -7,16 +7,16 @@ import { Bus } from './core/bus.js?v=0.9.4';
 import { Save } from './core/save.js?v=0.9.4';
 import { World } from './world.js?v=0.9.4';
 import { Player } from './player.js?v=0.9.4';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.4';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 import { LifeSystems } from './life.js?v=0.9.4';
-import { Traffic } from './traffic.js?v=0.9.5';
+import { Traffic } from './traffic.js?v=0.9.6';
 import { NpcLife } from './npc.js?v=0.9.5';
 import { DayNight } from './daynight.js?v=0.9.4';
 import { Weather } from './weather.js?v=0.9.4c';
 import { Missions } from './missions.js?v=0.9.4';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
-import { Audio } from './audio.js?v=0.9.4';
+import { Audio } from './audio.js?v=0.9.6';
 
 const $ = id => document.getElementById(id);
 
@@ -119,6 +119,7 @@ class Game {
         this.missions = new Missions(this.scene, this.world, this.bus, this.audio);
         this.missions.game = this;
         this.traffic = new Traffic(this.scene, this.world, this.bus);
+        this.traffic.audio = this.audio; // horns for stopped traffic (Phase G6)
         if (this.world.station) { CONFIG.spawn.x = this.world.station.x; CONFIG.spawn.z = this.world.station.z; }
         this.player = new Player(this.scene, this.world, this.input, this.camera);
         // parked vehicles near the spawn, nudged out of buildings
@@ -130,6 +131,7 @@ class Game {
           let tries = 0;
           while (tries++ < 20 && this.world.collidersNear(x, z, 2).some(c => x > c.minX - 1.5 && x < c.maxX + 1.5 && z > c.minZ - 1.5 && z < c.maxZ + 1.5)) x += 4;
           const v = new Vehicle(this.scene, spawnTypes[i], x, z, Math.PI / 2);
+          v.honk = () => this.audio.horn(v.type);
           this.vehicles.push(v);
         }
         this.traffic.spawnTraffic(CONFIG.trafficCounts[this.settings?.traffic || 'normal']);
@@ -405,6 +407,24 @@ class Game {
       this.missions.update(dt, this.player, veh);
       this.updatePickups(dt);
       this.life.update(dt);
+      // Phase G6: the parked line slowly rotates (a slot re-skins into a different ride)
+      this.parkT = (this.parkT ?? 120) - dt;
+      if (this.parkT <= 0 && this.vehicles.length) {
+        this.parkT = 100 + Math.random() * 60;
+        const i = Math.floor(Math.random() * this.vehicles.length);
+        const old = this.vehicles[i];
+        if (!old.driver) {
+          this.scene.remove(old.mesh);
+          const types = ['hatch', 'sedan', 'scooter', 'rickshaw', 'suv', 'bike'];
+          const PAINTS = [0xb8352f, 0x2f6f8f, 0xd9d5cd, 0x3f7a45, 0xc8a23a, 0xe07a4a];
+          const nv = new Vehicle(this.scene, types[Math.floor(Math.random() * types.length)], old.pos.x, old.pos.z, old.heading, PAINTS[Math.floor(Math.random() * PAINTS.length)]);
+          nv.honk = () => this.audio.horn(nv.type);
+          this.vehicles[i] = nv;
+        }
+      }
+      // damage warn: once per drop below the smoking threshold
+      if (veh && veh.hp < 35 && !this._dmgWarned) { this._dmgWarned = true; this.hud.showToast('Vehicle badly damaged - it is slower now.'); }
+      if (veh && veh.hp >= 35) this._dmgWarned = false;
       // chai heal + mission marker on the hud map
       this.hud.setTarget(this.missions.targetPos || null);
       this.hud.health = this.player.health;
