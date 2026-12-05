@@ -94,9 +94,9 @@ export class Traffic {
     for (const c of this.rbCars || []) c.setNight?.(n);
   }
 
-  setRain(f) { // umbrellas go up in the rain (Phase G4)
-    for (const ped of this.peds) {
-      const u = ped.h && ped.h.parts && ped.h.parts.umbrella;
+  setRain(f) { // umbrellas go up in the rain (Phase G4); the 12 near-field humans carry them
+    for (const h of this.pedLods) {
+      const u = h && h.parts && h.parts.umbrella;
       if (u) u.visible = f > 0.35;
     }
   }

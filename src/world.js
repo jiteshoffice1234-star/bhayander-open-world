@@ -236,7 +236,7 @@ export class World {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
-    const roadMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: noiseTex(false, 3) })));
+    const roadMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: noiseTex(false, 3) }));
     this.group.add(roadMesh);
     this.roadMesh = roadMesh;
   }
