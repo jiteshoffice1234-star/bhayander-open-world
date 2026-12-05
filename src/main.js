@@ -9,11 +9,11 @@ import { World } from './world.js?v=0.9.4';
 import { Player } from './player.js?v=0.9.4';
 import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.6';
 import { LifeSystems } from './life.js?v=0.9.4';
-import { Traffic } from './traffic.js?v=0.9.7';
+import { Traffic } from './traffic.js?v=0.9.8';
 import { NpcLife } from './npc.js?v=0.9.5';
 import { DayNight } from './daynight.js?v=0.9.4';
 import { Weather } from './weather.js?v=0.9.4c';
-import { Missions } from './missions.js?v=0.9.7';
+import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
 import { Audio } from './audio.js?v=0.9.6';
@@ -157,7 +157,7 @@ class Game {
         this.hud.money = CONFIG.money.start;
       }
       this.hud.setWeapon(this.weapon, this.ammo, this.weapons);
-      this.bus.emit('objective', 'Free roam: explore Bhayander (M for map, F to enter vehicles)');
+      this.missions.resume();
       this.state = 'playing'; this.ui.hideAll();
       $('hud').classList.remove('hidden');
       this.input.lockPointer();

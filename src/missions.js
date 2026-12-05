@@ -112,6 +112,11 @@ export class Missions {
     return this.waypoint;
   }
   begin() { this.start('welcome'); }
+  resume() { // after load or a fresh boot: continue the story where it left off
+    if (this.progress.storyIndex >= STORY.length) {
+      this.bus.emit('objective', 'Story complete! Free roam Bhayander or run deliveries at Navghar Market');
+    } else this.start(STORY[this.progress.storyIndex].id);
+  }
   start(id) {
     const def = STORY.find(s => s.id === id);
     if (!def) return;
