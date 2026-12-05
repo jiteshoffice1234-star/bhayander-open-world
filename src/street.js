@@ -4,7 +4,7 @@
 // instanced where it repeats, and seeded so every reload builds the same
 // streets. Zero asset files, zero cost (see ASSET_CREDITS.md).
 import * as THREE from 'three';
-import { IS_TOUCH } from './core/input.js?v=0.9.2';
+import { IS_TOUCH } from './core/input.js?v=0.9.3';
 
 const texCache = new Map();
 function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; }

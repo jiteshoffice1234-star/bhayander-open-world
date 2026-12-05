@@ -1,7 +1,7 @@
 // Mission system: story missions with original writing plus a repeatable
 // delivery job. Markers are glowing pillars; objectives drive the HUD.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.2';
+import { CONFIG } from './config.js?v=0.9.3';
 
 const STORY = [
   {

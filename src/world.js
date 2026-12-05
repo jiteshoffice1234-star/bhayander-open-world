@@ -2,7 +2,7 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { buildStreetDetail } from './street.js?v=0.9.2';
+import { buildStreetDetail } from './street.js?v=0.9.3';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
 const facadeCache = new Map(), signCache = new Map(), texCache = new Map();
@@ -133,7 +133,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.9.2';
+import { CONFIG } from './config.js?v=0.9.3';
 
 const LANE = 3.2;
 
@@ -627,6 +627,13 @@ export class World {
     this.lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
     const cones = mkInst(new THREE.ConeGeometry(2.1, 6.0, 12, 1, true), this.lampGlowMat, lamps.length);
     this.lampGlowMesh = cones; cones.visible = false;
+
+    // Phase G3: warm light pools on the road under each lamp at night
+    const poolGeo = new THREE.CircleGeometry(3.4, 16); poolGeo.rotateX(-Math.PI / 2);
+    this.lampPoolMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.lampPoolMesh = mkInst(poolGeo, this.lampPoolMat, lamps.length);
+    this.lampPoolMesh.visible = false;
+    lamps.forEach((p, i) => place(this.lampPoolMesh, i, p.x + p.tx * 1.45, 0.06, p.z + p.tz * 1.45));
     lamps.forEach((p, i) => {
       place(poles, i, p.x, 2.7, p.z);
       place(arms, i, p.x + p.tx * 0.8, 5.25, p.z + p.tz * 0.8, Math.atan2(p.tx, p.tz));
@@ -711,6 +718,7 @@ export class World {
     }
     if (this.lampHeadMat) this.lampHeadMat.color.setHex(n ? 0xffe2a0 : 0x6b6b60);
     if (this.lampGlowMesh) this.lampGlowMesh.visible = n;
+    if (this.lampPoolMesh) this.lampPoolMesh.visible = n;
   }
 
   update(dt) {

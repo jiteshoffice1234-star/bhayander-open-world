@@ -1,20 +1,20 @@
 // BHAYANDER OPEN WORLD - game bootstrap and main loop.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.9.2';
-import { Input, IS_TOUCH } from './core/input.js?v=0.9.2';
-import { TouchControls } from './touch.js?v=0.9.2';
-import { Bus } from './core/bus.js?v=0.9.2';
-import { Save } from './core/save.js?v=0.9.2';
-import { World } from './world.js?v=0.9.2';
-import { Player } from './player.js?v=0.9.2';
-import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.2';
-import { LifeSystems } from './life.js?v=0.9.2';
-import { Traffic } from './traffic.js?v=0.9.2';
-import { DayNight } from './daynight.js?v=0.9.2';
-import { Missions } from './missions.js?v=0.9.2';
-import { HUD } from './hud.js?v=0.9.2';
-import { UI } from './ui.js?v=0.9.2';
-import { Audio } from './audio.js?v=0.9.2';
+import { CONFIG } from './config.js?v=0.9.3';
+import { Input, IS_TOUCH } from './core/input.js?v=0.9.3';
+import { TouchControls } from './touch.js?v=0.9.3';
+import { Bus } from './core/bus.js?v=0.9.3';
+import { Save } from './core/save.js?v=0.9.3';
+import { World } from './world.js?v=0.9.3';
+import { Player } from './player.js?v=0.9.3';
+import { Vehicle, VEHICLE_TYPES } from './vehicle.js?v=0.9.3';
+import { LifeSystems } from './life.js?v=0.9.3';
+import { Traffic } from './traffic.js?v=0.9.3';
+import { DayNight } from './daynight.js?v=0.9.3';
+import { Missions } from './missions.js?v=0.9.3';
+import { HUD } from './hud.js?v=0.9.3';
+import { UI } from './ui.js?v=0.9.3';
+import { Audio } from './audio.js?v=0.9.3';
 
 const $ = id => document.getElementById(id);
 
