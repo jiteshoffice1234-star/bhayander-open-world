@@ -7,6 +7,7 @@ import { CONFIG } from './config.js?v=0.9.4';
 import { IS_TOUCH } from './core/input.js?v=0.9.4';
 
 const SKY_CLOUDY = new THREE.Color(0x6a7585), FOG_CLOUDY = new THREE.Color(0x77808e);
+const CLOUD_WHITE = new THREE.Color(0xf4f6f9), CLOUD_GREY = new THREE.Color(0x99a3b3);
 const SKY_RAIN = new THREE.Color(0x414c5c), FOG_RAIN = new THREE.Color(0x4a5566);
 
 function streakTex() {
@@ -132,6 +133,15 @@ export class Weather {
       baseFog.lerp(c > r ? FOG_CLOUDY : FOG_RAIN, Math.max(c, r) * 0.85);
       daynight.scene.background = baseSky;
       daynight.scene.fog.color = baseFog;
+      // the visible sky is the gradient dome; daynight resets its uniforms from
+      // the palette each frame, so weather re-tints them right after
+      const du = daynight.dome && daynight.dome.material && daynight.dome.material.uniforms;
+      if (du) {
+        const tw = Math.max(c, r) * 0.85;
+        du.topColor.value.lerp(c > r ? SKY_CLOUDY : SKY_RAIN, tw);
+        du.bottomColor.value.lerp(c > r ? FOG_CLOUDY : FOG_RAIN, tw);
+      }
+      if (daynight.cloudMat) daynight.cloudMat.color.copy(CLOUD_WHITE).lerp(CLOUD_GREY, Math.max(c, r) * 0.8);
       // rain pulls the fog wall closer
       if (this._baseFogFar === undefined && daynight.scene.fog.far) this._baseFogFar = daynight.scene.fog.far;
       if (this._baseFogFar) daynight.setFogDistance(this._baseFogFar * (1 - 0.38 * r));
@@ -144,7 +154,7 @@ export class Weather {
     // ---- rain particles around the camera ----
     this.rain.visible = r > 0.03;
     if (this.rain.visible && camera) {
-      this.rainMat.opacity = 0.5 * r;
+      this.rainMat.opacity = 0.6 * r;
       this.rain.position.set(camera.position.x, 0, camera.position.z);
       const p = this.rain.geometry.attributes.position;
       const arr = p.array, n = arr.length / 3;
