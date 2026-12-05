@@ -38,7 +38,7 @@ function signMat(text, bg, fg) {
   signCache.set(key, m);
   return m;
 }
-import { CONFIG } from './config.js?v=0.7.1';
+import { CONFIG } from './config.js?v=0.7.2';
 
 const LANE = 3.2;
 
