@@ -56,3 +56,18 @@ All checks run in the live deployed build after the Pages rebuild:
 - Vehicle-vs-roadblock collider crash test deferred to the phase 4 vehicle polish pass; the collider path is shared with police-car blocking, verified at v0.3.6.
 
 Verdict: phase 3 complete and live. Next: phase 4 life systems.
+
+## 2026-12-05 - Phase 4 completion: full refuel cycle live verification (v0.5.4, ?v=29&debug=1)
+- Fixed the crash that blocked this test on v0.5.2: vehicle bounce called world.inBounds(), which never existed. Added World.inBounds(x, z, m) reading the same extents as clampXZ (commit 9a07e40).
+- Full flow on a fresh NEW GAME: F entered the spawn scooter (speedometer 0 km/h, fuel HUD shown), dev K carried the scooter through store -> showroom -> garage -> flat -> petrol (vehicle carried while driving).
+- At the pump on foot: prompt "Press E - Refuel (Rs.97)". E pressed: money 2,500 -> 2,403 (exactly the quoted Rs.97), prompt changed to "Refuel (Rs.0)" (tank full).
+- Verdict: phase 4 life systems (store, showroom, garage, flat, refuel) all verified live. Phase 4 complete.
+
+## 2026-12-05 - Graphics pass 1 live verification (v0.5.6, ?v=29&debug=1)
+- New src/characters.js: articulated low-poly humans - box head with a painted canvas face (eyes, brows, nose, mouth, optional stubble/glasses), hair cap and back panel, shirt torso, swinging arm/leg pivots with skin hands and shoes. Walk/run/idle cycles with speed-driven amplitude and body bob.
+- Player uses the character model (teal shirt, dark pants); screenshot verified standing AND mid-walk with visible limbs.
+- Pedestrian near-field LOD: 12 detailed humans attach to the closest living peds within 60 m (capsule hidden via zero-scale instance matrix), each walking its own speed/phase, facing its path direction or away from the player when fleeing. Verified: a pedestrian seen walking in full human model near the player; distant peds stay cheap instanced capsules.
+- Cars: glass window band added to the cabin; headlights/taillights already present. Scooters/bikes unchanged (planned for the vehicle polish pass).
+- Buildings: canvas facade textures (window grids, some lit) on all landmark buildings; text signboards added: KIRANA & MORE (store), BHAVAN MOTORS (showroom), AUTO GARAGE (garage), FLATS FOR SALE (flat).
+- Bug found and fixed during verification: main.js imported player.js (and 7 other modules) without a cache-bust version, so the browser served the stale pre-graphics player. All module imports now carry ?v= (commit b317830).
+- No console errors on load or during play.
