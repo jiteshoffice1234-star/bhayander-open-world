@@ -71,3 +71,12 @@ Verdict: phase 3 complete and live. Next: phase 4 life systems.
 - Buildings: canvas facade textures (window grids, some lit) on all landmark buildings; text signboards added: KIRANA & MORE (store), BHAVAN MOTORS (showroom), AUTO GARAGE (garage), FLATS FOR SALE (flat).
 - Bug found and fixed during verification: main.js imported player.js (and 7 other modules) without a cache-bust version, so the browser served the stale pre-graphics player. All module imports now carry ?v= (commit b317830).
 - No console errors on load or during play.
+
+## 2026-12-05 - v0.6.0 day/night pass verification
+- ?v=34&debug=1, NEW GAME. Clock pill live from first frame (8:25 AM start of play).
+- Debug counters present: lamps 420 / trees 700 / palms 19 / zebra 175 / dashes 821.
+- Observed cycle: 8:25 AM day -> 5:36 PM sunset (red-orange palette) -> 6:38 PM blue hour
+  (deep dusk blue) -> 7:35 PM night (dark sky, stars visible, clouds darkened) -> 8:28 PM
+  night lighting active. No console errors across all checks.
+- Note: dev KeyN time-skip did not register via synthetic typing in the test browser; cycle verified
+  by waiting through real game time instead. KeyN still available to human testers.

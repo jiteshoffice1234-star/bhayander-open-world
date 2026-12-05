@@ -31,3 +31,15 @@ Updated: 2026-12-05, v0.5.6 (phase 4 complete + graphics pass 1)
 - No weather yet (rain/fog planned); streetlamp brightness does not yet change at night
 - No interior buildings; station area is exterior only
 - Traffic signal timing is global, not per-intersection
+
+## 2026-12-05 - v0.6.0 day/night full system (verified live)
+- HUD clock pill top-center tracking the game clock through the whole cycle.
+- Night headlight beams on all 8 vehicle types (additive cones, toggle with the night flag).
+- Dashed centre lines on main roads (821 marks) + scenery counters in the debug line
+  (lamps 420, trees 700, palms 19, zebra 175, dashes 821 - all confirmed built).
+- Live verification (debug browser, new game): sunset red sky at 5:36 PM, blue hour at 6:38 PM,
+  full night with stars and dark clouds by 7:35 PM, night lighting state flipped past 8:00 PM.
+  No console errors. Streetlight glow cones render; camera-angle confirmation of beams pending a street view.
+- Docs suite added per the master development prompt: PROJECT_AUDIT, GAMEPLAY_AUDIT, GRAPHICS_AUDIT,
+  ASSET_INVENTORY, DEVELOPMENT_ROADMAP, BHAYANDER_REFERENCE_DATABASE, ASSET_LICENSES.
+- Engine stays Three.js/WebGL (browser game, 8 GB RAM target, no migration necessity).
