@@ -2,7 +2,43 @@
 // ASSET_CREDITS.md and baked into the data file), with a stylised grid fallback
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.4';
+
+// ---------- canvas-built facades and signboards (zero asset files) ----------
+const facadeCache = new Map(), signCache = new Map();
+function facadeMat(w, h, base) {
+  const key = Math.round(w) + '|' + Math.round(h) + '|' + base;
+  let m = facadeCache.get(key);
+  if (m) return m;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, 128, 128);
+  for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+    x.fillStyle = Math.random() < 0.28 ? 'rgba(255,236,170,0.92)' : 'rgba(28,36,46,0.85)';
+    x.fillRect(12 + col * 30, 10 + r * 30, 18, 20);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(Math.max(1, Math.round(w / 9)), Math.max(1, Math.round(h / 9)));
+  m = new THREE.MeshLambertMaterial({ map: t });
+  facadeCache.set(key, m);
+  return m;
+}
+function signMat(text, bg, fg) {
+  const key = text + bg + fg;
+  let m = signCache.get(key);
+  if (m) return m;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 256, 64);
+  x.strokeStyle = fg; x.lineWidth = 4; x.strokeRect(3, 3, 250, 58);
+  x.fillStyle = fg; x.font = 'bold 26px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 128, 33);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  m = new THREE.MeshBasicMaterial({ map: t });
+  signCache.set(key, m);
+  return m;
+}
+import { CONFIG } from './config.js?v=0.5.5';
 
 const LANE = 3.2;
 
@@ -273,13 +309,13 @@ export class World {
     for (const [kind, nd] of Object.entries(picked)) {
       if (!nd) continue;
       if (kind === 'market') {
-        put(new THREE.BoxGeometry(34, 5, 22), new THREE.MeshLambertMaterial({ color: 0xc8a24a }), nd.x, 2.5, nd.z);
+        put(new THREE.BoxGeometry(34, 5, 22), facadeMat(34, 5, '#c8a24a'), nd.x, 2.5, nd.z);
         addCol(nd.x, nd.z, 34, 22, 5);
       } else if (kind === 'police') {
-        put(new THREE.BoxGeometry(26, 10, 16), new THREE.MeshLambertMaterial({ color: 0xdfe6ee }), nd.x, 5, nd.z);
+        put(new THREE.BoxGeometry(26, 10, 16), facadeMat(26, 10, '#dfe6ee'), nd.x, 5, nd.z);
         addCol(nd.x, nd.z, 26, 16, 10);
       } else if (kind === 'hospital') {
-        put(new THREE.BoxGeometry(30, 16, 18), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), nd.x, 8, nd.z);
+        put(new THREE.BoxGeometry(30, 16, 18), facadeMat(30, 16, '#f2f2ee'), nd.x, 8, nd.z);
         addCol(nd.x, nd.z, 30, 18, 16);
       } else if (kind === 'petrol') {
         put(new THREE.BoxGeometry(20, 0.8, 12), new THREE.MeshLambertMaterial({ color: 0xf0f0f0 }), nd.x, 5.5, nd.z);
@@ -299,13 +335,14 @@ export class World {
     const mk = this.LANDMARKS.market || { x: st.x + 200, z: st.z - 120 };
     // general store beside the market
     const store = { x: mk.x + 22, z: mk.z + 18 };
-    put(new THREE.BoxGeometry(8, 4, 6), new THREE.MeshLambertMaterial({ color: 0x7a4f9e }), store.x, 2, store.z);
-    put(new THREE.BoxGeometry(8, 1.2, 0.3), new THREE.MeshBasicMaterial({ color: 0xf5c518 }), store.x, 3.4, store.z + 3.05);
+    put(new THREE.BoxGeometry(8, 4, 6), facadeMat(8, 4, '#7a4f9e'), store.x, 2, store.z);
+    put(new THREE.BoxGeometry(8, 1.2, 0.3), signMat('KIRANA & MORE', '#f5c518', '#3a2a06'), store.x, 3.4, store.z + 3.05);
     addCol(store.x, store.z, 8, 6, 4);
     this.LANDMARKS.store = store;
     // vehicle showroom with a display pad out front
     const show = { x: mk.x + 38, z: mk.z + 18 };
-    put(new THREE.BoxGeometry(13, 5.5, 10), new THREE.MeshLambertMaterial({ color: 0x3a7bd5 }), show.x, 2.75, show.z);
+    put(new THREE.BoxGeometry(13, 5.5, 10), facadeMat(13, 5.5, '#3a7bd5'), show.x, 2.75, show.z);
+    put(new THREE.BoxGeometry(10, 1.4, 0.3), signMat('BHAVAN MOTORS', '#1d4f9e', '#eaf2ff'), show.x, 4.8, show.z - 5.05);
     addCol(show.x, show.z, 13, 10, 5.5);
     put(new THREE.BoxGeometry(14, 0.2, 8), new THREE.MeshLambertMaterial({ color: 0x2a2f3a }), show.x, 0.1, show.z + 7);
     [0x33aa77, 0xdd4444, 0x2e2e34].forEach((c, i) =>
@@ -313,15 +350,16 @@ export class World {
     this.LANDMARKS.showroom = show;
     // garage near the station with a spawn bay in front
     const gar = { x: st.x + 28, z: st.z + 20 };
-    put(new THREE.BoxGeometry(10, 4.5, 8), new THREE.MeshLambertMaterial({ color: 0x8a8f98 }), gar.x, 2.25, gar.z);
-    put(new THREE.BoxGeometry(10, 1, 0.3), new THREE.MeshBasicMaterial({ color: 0x66dd66 }), gar.x, 3.2, gar.z + 4.05);
+    put(new THREE.BoxGeometry(10, 4.5, 8), facadeMat(10, 4.5, '#8a8f98'), gar.x, 2.25, gar.z);
+    put(new THREE.BoxGeometry(10, 1, 0.3), signMat('AUTO GARAGE', '#66dd66', '#0b2b0b'), gar.x, 3.2, gar.z + 4.05);
     addCol(gar.x, gar.z, 10, 8, 4.5);
     put(new THREE.BoxGeometry(6, 0.15, 4), new THREE.MeshLambertMaterial({ color: 0x22262e }), gar.x, 0.08, gar.z + 7);
     this.LANDMARKS.garage = gar;
     // flat for sale near the station
     const flat = { x: st.x + 42, z: st.z + 28 };
-    put(new THREE.BoxGeometry(9, 12, 9), new THREE.MeshLambertMaterial({ color: 0xd9a441 }), flat.x, 6, flat.z);
+    put(new THREE.BoxGeometry(9, 12, 9), facadeMat(9, 12, '#d9a441'), flat.x, 6, flat.z);
     addCol(flat.x, flat.z, 9, 9, 12);
+    put(new THREE.BoxGeometry(7, 1.2, 0.3), signMat('FLATS FOR SALE', '#d9a441', '#402a08'), flat.x, 9.5, flat.z - 4.65);
     this.LANDMARKS.flat = flat;
   }
 

@@ -1,7 +1,8 @@
 // Third/first-person on-foot player. Kinematic capsule with gravity,
 // building collision, camera orbit (pointer lock) and camera collision.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.4';
+import { CONFIG } from './config.js?v=0.5.5';
+import { makeHuman, animateHuman } from './characters.js?v=0.5.5';
 
 export class Player {
   constructor(scene, world, input, camera) {
@@ -12,17 +13,15 @@ export class Player {
     this.heading = 0; this.camYaw = 0; this.camPitch = 0.32;
     this.firstPerson = false;
     this.inVehicle = null; // set by Game when entering a vehicle
+    this.animT = 0; this.lastX = this.pos.x; this.lastZ = this.pos.z;
     this.mesh = this.buildBody();
     scene.add(this.mesh);
   }
 
   buildBody() {
-    const g = new THREE.Group();
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.75, 4, 8), new THREE.MeshLambertMaterial({ color: 0x2f6f8f }));
-    torso.position.y = 1.05; g.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshLambertMaterial({ color: 0xb98a68 }));
-    head.position.y = 1.75; g.add(head);
-    return g;
+    // articulated character: painted face, hair, clothes and swinging limbs
+    this.human = makeHuman({ skin: '#c99667', shirt: '#2f6f8f', pants: '#3a3f46', hair: '#14100c' });
+    return this.human.group;
   }
 
   respawn(spawn) { this.pos.set(spawn.x, 0, spawn.z); this.vel.set(0, 0, 0); this.health = this.maxHealth; this.hurtT = 99; }
@@ -66,6 +65,10 @@ export class Player {
     [this.pos.x, this.pos.z] = this.world.clampXZ(this.pos.x, this.pos.z, 4);
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.heading;
+    const sp = Math.hypot(this.pos.x - this.lastX, this.pos.z - this.lastZ) / Math.max(0.001, dt);
+    this.lastX = this.pos.x; this.lastZ = this.pos.z;
+    this.animT += dt * (1 + sp * 0.12);
+    this.mesh.position.y += animateHuman(this.human, this.animT, sp);
     this.updateCamera();
   }
 

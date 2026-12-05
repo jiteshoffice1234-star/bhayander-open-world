@@ -1,7 +1,7 @@
 // Drivable vehicles: arcade kinematic physics tuned for low-end hardware.
 // India drives on the left; turning and collision reflect that.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.4';
+import { CONFIG } from './config.js?v=0.5.5';
 
 export const VEHICLE_TYPES = {
   hatch: { name: 'Maruti-style hatchback', maxFwd: 30, accel: 11, color: 0xdd4444, len: 3.6, wid: 1.6, h: 1.4 },
@@ -33,6 +33,9 @@ export class Vehicle {
     if (this.type !== 'bike' && this.type !== 'scooter') {
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(s.wid * 0.9, s.h * 0.4, s.len * 0.5), new THREE.MeshLambertMaterial({ color: 0x222831 }));
       cabin.position.set(0, s.h * 0.95, -s.len * 0.05); g.add(cabin);
+      // glass band so the cabin reads as windows, not a black box
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(s.wid * 0.94, s.h * 0.17, s.len * 0.42), new THREE.MeshLambertMaterial({ color: 0x9fc8dd }));
+      glass.position.set(0, s.h * 0.97, -s.len * 0.05); g.add(glass);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10), new THREE.MeshLambertMaterial({ color: 0x14141a }));
         wheel.rotation.z = Math.PI / 2;

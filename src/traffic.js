@@ -1,8 +1,9 @@
 // Living-city AI: traffic driving the real OSM road graph (left-hand traffic),
 // pedestrians on footpaths, a wanted system and police pursuit.
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=0.5.4';
-import { Vehicle } from './vehicle.js?v=0.5.4';
+import { CONFIG } from './config.js?v=0.5.5';
+import { makeHuman, animateHuman, PED_PALETTES } from './characters.js?v=0.5.5';
+import { Vehicle } from './vehicle.js?v=0.5.5';
 
 export class Traffic {
   constructor(scene, world, bus) {
@@ -44,6 +45,13 @@ export class Traffic {
       col.setHSL(Math.random(), 0.45, 0.5); inst.setColorAt(p, col);
     }
     this.pedMesh = inst; this.scene.add(inst);
+    // near-field LOD: the closest pedestrians become detailed walking humans
+    this.pedLods = [];
+    for (let i = 0; i < 12; i++) {
+      const h = makeHuman(PED_PALETTES[i % PED_PALETTES.length]);
+      h.group.visible = false; this.scene.add(h.group);
+      this.pedLods.push(h);
+    }
     for (let i = 0; i < CONFIG.policeCars; i++) {
       const pc = new Vehicle(this.scene, 'police', 0, -1000);
       pc.mesh.visible = false; this.police.push(pc);
@@ -204,7 +212,40 @@ export class Traffic {
       m.setPosition(base.px + ped.fx, ped.alive ? 0.62 : 0.2, base.pz + ped.fz);
       this.pedMesh.setMatrixAt(p, m);
     }
+    this.updatePedLods(dt, player, playerVehicle);
     this.pedMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  updatePedLods(dt, player, playerVehicle) {
+    // swap the capsule of the closest pedestrians for detailed walking humans
+    const target = playerVehicle ? playerVehicle.pos : player ? player.pos : null;
+    if (!target) { for (const h of this.pedLods) h.group.visible = false; return; }
+    const near = [];
+    for (let p = 0; p < this.peds.length; p++) {
+      const ped = this.peds[p];
+      if (!ped.alive) continue;
+      const q = this.pedPos(ped);
+      const d = Math.hypot(q.px + ped.fx - target.x, q.pz + ped.fz - target.z);
+      if (d < 60) near.push({ p, ped, d, q });
+    }
+    near.sort((a, b) => a.d - b.d);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < this.pedLods.length; i++) {
+      const h = this.pedLods[i];
+      const n = near[i];
+      if (!n) { h.group.visible = false; continue; }
+      h.group.visible = true;
+      const ped = n.ped;
+      ped.phase = (ped.phase || Math.random() * 10) + dt * (1 + ped.speed * 0.8);
+      const speed = ped.fleeT > 0 ? ped.speed + 2.4 : ped.speed;
+      const bob = animateHuman(h, ped.phase, speed);
+      h.group.position.set(n.q.px + ped.fx, bob, n.q.pz + ped.fz);
+      h.group.rotation.y = ped.fleeT > 0
+        ? Math.atan2(n.q.px + ped.fx - target.x, n.q.pz + ped.fz - target.z)
+        : Math.atan2(ped.path.x2 - ped.path.x1, ped.path.z2 - ped.path.z1) * ped.dir;
+      m.makeScale(0, 0, 0);
+      this.pedMesh.setMatrixAt(n.p, m);
+    }
   }
 
   updateRoadblock(player) {
