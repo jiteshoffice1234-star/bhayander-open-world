@@ -197,7 +197,7 @@ export class LifeSystems {
   }
 
   update(dt) {
-    if (this.menuOpen && !this.nearestPOI(6)) this.closeMenu();
+    if (this.menuOpen && !(this.game.interiors && this.game.interiors.inside) && !this.nearestPOI(6)) this.closeMenu();
     const veh = this.game.player.inVehicle;
     if (veh) {
       if (veh.fuel <= CONFIG.life.fuelMax * CONFIG.life.lowFrac && !this._warned) {

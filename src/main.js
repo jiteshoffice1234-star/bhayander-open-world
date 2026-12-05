@@ -17,7 +17,7 @@ import { Missions } from './missions.js?v=0.9.8';
 import { HUD } from './hud.js?v=0.9.4';
 import { UI } from './ui.js?v=0.9.4';
 import { Audio } from './audio.js?v=0.9.9';
-import { Interiors } from './interiors.js?v=0.9.10c';
+import { Interiors } from './interiors.js?v=0.9.10d';
 
 const $ = id => document.getElementById(id);
 
@@ -362,7 +362,7 @@ class Game {
         }
       }
       if (this.input.pressed('KeyV')) { this.player.toggleCamera(); }
-      if (this.input.pressed('KeyP') || this.input.pressed('Escape')) this.togglePause(true);
+      if (!this.life.menuOpen && (this.input.pressed('KeyP') || this.input.pressed('Escape'))) this.togglePause(true);
       if (this.input.pressed('KeyM')) this.toggleMap(true);
       if (this.input.pressed('KeyE')) { this.bus.emit('interact'); if (!this.tryChai() && !(this.npc && this.npc.tryTalk(this.player)) && !this.interiors.tryInteract()) this.life.tryInteract(); const v = this.player.inVehicle; if (v) this.missions.tryDelivery(v); }
       // combat timers + death check
