@@ -99,3 +99,12 @@ Shipped (commit 723a372, weather.js + wiring in main.js/world/traffic/characters
 Verification (live, browser): day-rain boots show the overcast slate sky, dimmed sun and grey clouds with a clean console; night+rain boots show stars, lit windows and the dark rain sky with a clean console.
 Fixed this phase: boot-time MORPHTARGETS shader error from the instanced puddle material — puddles are now one merged plain mesh.
 Honest gaps: rain streaks are thin additive lines, hard to see in still frames (readable in motion); lamp light-pool night frame still not captured (carried from G3); thunder flash not verified visually.
+
+## 2026-12-05 (Sat) ~16:20 IST — Phase G5 COMPLETE: NPC life (v0.9.5 live)
+Shipped (commits 60f178b + cache-bust fixes, src/npc.js + wiring):
+- Time-of-day schedules: peds pick activities by daypart (morning chai crowds, day shopping, evening chai+market, quiet night with waiting).
+- Activity states for the near-field humans: phone (arm to ear), chai (cup gesture), waiting, shopping; static activities stand their ground and stop their capsule; sitting-style waiting is only near the station platform. Distant peds stay instanced capsules (existing LOD handoff, now activity-aware).
+- Street dialogue: a styled bubble with lines in Hindi/Marathi/English/Hinglish, picked by time of day, rain and wanted level; shown when the player presses E near a near-field pedestrian, plus a ?bark=1 dev param that cycles lines for demos and verification.
+- Crowd reactions: fights (crime event) panic peds near the player; a wanted level keeps the nearby crowd on edge with scared lines.
+Verification (live, browser): ?v=0.9.5&debug=1&bark=1&weather=rain boots clean and shows the dialogue bubble picking a rain line ("Baarish ne bheega diya, chhat dhundh.") because the test boot was raining - the weather and time reactions are confirmed live. Console clean.
+Honest gaps: E-key talk path is wired (same bubble pipeline) but not keyboard-verified in the automation browser (printable keys need a resolvable selector on the WebGL page); activity poses not yet captured in a still frame; wanted-level lines verified in code only.

@@ -119,3 +119,8 @@ PASS: ?v=0.9.4c&debug=1&weather=rain → NEW GAME: boot clean, overcast slate sk
 PASS: ?v=0.9.4c&debug=1&night=1&weather=rain → NEW GAME: night rain boot clean, stars + lit windows, dark rain sky, no console errors.
 PASS: MORPHTARGETS shader error from v0.9.4 boot is gone after merging puddles into one plain mesh.
 NOTE (not verified visually): rain streaks readable only in motion; puddles/wet-road tint on an actual road surface; thunder flash; lamp light-pool night frame (carried from G3).
+
+## 2026-12-05 ~16:20 IST — v0.9.5 (Phase G5 NPC life)
+PASS: ?v=0.9.5&debug=1&bark=1&weather=rain → NEW GAME: boot clean, no console errors.
+PASS: dialogue bubble renders and picks a rain line in a rainy boot (weather reaction live); time-of-day pools wired.
+NOTE (not verified visually): E-key talk on a real pedestrian; activity poses in a still; wanted-level scared lines.
