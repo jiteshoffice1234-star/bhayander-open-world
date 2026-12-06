@@ -3,7 +3,7 @@
 // if the map data cannot be loaded. Buildings and landmarks are procedural.
 import * as THREE from 'three';
 import { buildStreetDetail } from './street.js?v=0.9.4';
-import { buildCityLayers } from './mapdata.js?v=0.10.4';
+import { buildCityLayers } from './mapdata.js?v=0.10.5';
 
 // ---------- canvas-built facades and signboards (zero asset files) ----------
 const facadeCache = new Map(), signCache = new Map(), texCache = new Map();

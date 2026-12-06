@@ -19,7 +19,8 @@ const ACTIONS = [
 const UTILS = [
   { label: 'MAP', code: 'KeyM', pos: 'right:14px;top:104px;', title: 'World map' },
   { label: 'CAM', code: 'KeyV', pos: 'right:68px;top:104px;', title: 'Camera view' },
-  { label: 'II', code: 'Escape', pos: 'right:122px;top:104px;', title: 'Pause' }
+  { label: 'II', code: 'Escape', pos: 'right:122px;top:104px;', title: 'Pause' },
+  { label: 'RADIO', code: 'KeyR', pos: 'right:176px;top:104px;', title: 'Cycle radio station' }
 ];
 
 export class TouchControls {
